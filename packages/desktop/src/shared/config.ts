@@ -8,7 +8,17 @@ export type Theme = (typeof THEMES)[number];
 export const ACCENTS = ['blue', 'violet', 'green', 'amber', 'rose', 'graphite'] as const;
 export type Accent = (typeof ACCENTS)[number];
 
-/** How the overlay draws badges. Sent from main to renderer; persisted by the settings in phase 9. */
+/** Where the overlay sits on its display (D25). Cards stack away from the edge they're anchored to. */
+export const POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as const;
+export type Position = (typeof POSITIONS)[number];
+
+export const FONT_FAMILIES = ['system', 'rounded', 'mono', 'serif', 'custom'] as const;
+export type FontFamily = (typeof FONT_FAMILIES)[number];
+
+export const FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
+export type FontWeight = (typeof FONT_WEIGHTS)[number];
+
+/** How the overlay draws badges. Sent from main to renderer and saved in settings.json. */
 export interface OverlayConfig {
   /** Platform columns to show (D13). Linux is hidden on a card when it matches Windows. */
   readonly columns: readonly Platform[];
@@ -21,8 +31,23 @@ export interface OverlayConfig {
   readonly showApp: boolean;
   readonly theme: Theme;
   readonly accent: Accent;
-  /** Card background opacity, 0.5–1. */
+  /** Card background opacity (transparency), 0.3–1. */
   readonly opacity: number;
+  readonly position: Position;
+  /** Nudge from the preset position, in pixels (−600…600). */
+  readonly offsetX: number;
+  readonly offsetY: number;
+  /** Display to show on (Electron display id); null = primary. */
+  readonly displayId: number | null;
+  /** Size of everything on the overlay, 0.75–1.75. */
+  readonly scale: number;
+  /** Custom text colour (#rrggbb); empty = the theme's. */
+  readonly textColor: string;
+  readonly fontFamily: FontFamily;
+  /** Installed font name when fontFamily is "custom". */
+  readonly customFont: string;
+  readonly fontWeight: FontWeight;
+  readonly italic: boolean;
 }
 
 export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
@@ -35,6 +60,16 @@ export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
   theme: 'auto',
   accent: 'blue',
   opacity: 0.94,
+  position: 'bottom-center',
+  offsetX: 0,
+  offsetY: 0,
+  displayId: null,
+  scale: 1,
+  textColor: '',
+  fontFamily: 'system',
+  customFont: '',
+  fontWeight: 600,
+  italic: false,
 };
 
 function canonicalColumns(values: readonly unknown[]): Platform[] | undefined {
@@ -53,10 +88,24 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+function clampFraction(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value * 100) / 100));
+}
+
+function oneOf<T extends string | number>(options: readonly T[], value: unknown, fallback: T): T {
+  return (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
+}
+
+/** Font names are written into CSS, so only plain names are accepted. */
+const SAFE_FONT = /^[A-Za-z0-9][A-Za-z0-9 \-]{0,59}$/;
+const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
+
 /** Accept a partial or untrusted config; invalid fields fall back to defaults, numbers are clamped. */
 export function sanitizeConfig(input: unknown): OverlayConfig {
   const raw = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>;
   const d = DEFAULT_OVERLAY_CONFIG;
+  const displayId = raw['displayId'];
   return {
     columns: (Array.isArray(raw['columns']) && canonicalColumns(raw['columns'])) || d.columns,
     holdMs: clamp(raw['holdMs'], 500, 10_000, d.holdMs),
@@ -66,15 +115,48 @@ export function sanitizeConfig(input: unknown): OverlayConfig {
     showApp: typeof raw['showApp'] === 'boolean' ? raw['showApp'] : d.showApp,
     theme: oneOf(THEMES, raw['theme'], d.theme),
     accent: oneOf(ACCENTS, raw['accent'], d.accent),
-    opacity: typeof raw['opacity'] === 'number' && Number.isFinite(raw['opacity']) ? Math.min(1, Math.max(0.5, Math.round(raw['opacity'] * 100) / 100)) : d.opacity,
+    opacity: clampFraction(raw['opacity'], 0.3, 1, d.opacity),
+    position: oneOf(POSITIONS, raw['position'], d.position),
+    offsetX: clamp(raw['offsetX'], -600, 600, d.offsetX),
+    offsetY: clamp(raw['offsetY'], -600, 600, d.offsetY),
+    displayId: typeof displayId === 'number' && Number.isSafeInteger(displayId) ? displayId : null,
+    scale: clampFraction(raw['scale'], 0.75, 1.75, d.scale),
+    textColor: typeof raw['textColor'] === 'string' && HEX_COLOUR.test(raw['textColor']) ? raw['textColor'].toLowerCase() : '',
+    fontFamily: oneOf(FONT_FAMILIES, raw['fontFamily'], d.fontFamily),
+    customFont: typeof raw['customFont'] === 'string' && SAFE_FONT.test(raw['customFont']) ? raw['customFont'] : '',
+    fontWeight: oneOf(FONT_WEIGHTS, raw['fontWeight'], d.fontWeight),
+    italic: typeof raw['italic'] === 'boolean' ? raw['italic'] : d.italic,
   };
-}
-
-function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
-  return typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
 /** Attributes for the overlay's <html>: no `theme` means "auto", left to prefers-color-scheme. */
 export function themeAttributes(config: OverlayConfig): { theme?: 'light' | 'dark'; accent: Accent; opacity: string } {
   return { ...(config.theme === 'auto' ? {} : { theme: config.theme }), accent: config.accent, opacity: String(config.opacity) };
+}
+
+const FONT_STACKS: Record<Exclude<FontFamily, 'custom'>, string> = {
+  system: "system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif",
+  rounded: "ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Display', 'Nunito', 'Varela Round', system-ui, sans-serif",
+  mono: "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace",
+  serif: "ui-serif, Georgia, 'Times New Roman', serif",
+};
+
+/** Placement and type settings as a data attribute and CSS variables for the overlay (D25). */
+export function appearanceStyle(config: OverlayConfig): { position: Position; vars: Record<string, string> } {
+  const family =
+    config.fontFamily === 'custom'
+      ? config.customFont
+        ? `"${config.customFont}", system-ui, sans-serif`
+        : FONT_STACKS.system
+      : FONT_STACKS[config.fontFamily];
+  return {
+    position: config.position,
+    vars: {
+      '--scale': String(config.scale),
+      '--font-family': family,
+      '--font-weight': String(config.fontWeight),
+      '--font-style': config.italic ? 'italic' : 'normal',
+      ...(config.textColor ? { '--custom-text': config.textColor } : {}),
+    },
+  };
 }
