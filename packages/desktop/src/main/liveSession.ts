@@ -1,5 +1,5 @@
 import type { PackStore } from '@nkeys/catalog';
-import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform } from '@nkeys/core';
+import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform, type RawMouseEvent } from '@nkeys/core';
 
 /** Pause hotkey (D2): Ctrl+Alt+Shift+F12, which is Control+Option+Shift+F12 on a Mac. */
 const PAUSE_KEY = KEYCODES.F12;
@@ -36,6 +36,8 @@ export class LiveSession {
   #receivedAny = false;
   #keyEvents = 0;
   #badgesSent = 0;
+  readonly #mouseEvents = { down: 0, up: 0, move: 0, wheel: 0 };
+  #mouseCards = 0;
   #paused = false;
   /** Modifier keycodes held, tracked here too so the pause hotkey works while the engine is paused. */
   readonly #held = new Set<number>();
@@ -47,6 +49,11 @@ export class LiveSession {
     this.#send = options.send;
     this.#now = options.now ?? (() => performance.now());
     this.setPack(options.packId);
+  }
+
+  /** Follow the OS Sticky Keys setting (D26). */
+  setStickyKeys(on: boolean): void {
+    this.#engine.setStickyKeys(on);
   }
 
   setDisplayMode(mode: DisplayMode): void {
@@ -83,7 +90,9 @@ export class LiveSession {
   setPaused(paused: boolean): void {
     if (paused === this.#paused) return;
     this.#paused = paused;
-    if (!paused) this.#engine.reset(this.#now());
+    // Pausing clears the waiting card the hotkey itself raised; resuming forgets keys held while paused.
+    const cleared = this.#engine.reset(this.#now());
+    if (paused) for (const badge of cleared) this.#send(badge);
     this.#send({
       id: 'nkeys-pause',
       combo: 'nkeys-pause',
@@ -105,6 +114,17 @@ export class LiveSession {
     return false;
   }
 
+  /** Mouse input from the hook (phase 9b): modifier + click, drag or scroll. Ignored while paused. */
+  mouse(event: Omit<RawMouseEvent, 'time'>): void {
+    this.#mouseEvents[event.type]++;
+    if (this.#paused) return;
+    for (const badge of this.#engine.handleMouse({ ...event, time: this.#now() })) {
+      this.#badgesSent++;
+      this.#mouseCards++;
+      this.#send(badge);
+    }
+  }
+
   /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
   reset(): void {
     this.#held.clear();
@@ -112,8 +132,8 @@ export class LiveSession {
   }
 
   /** Counts only, for `--diagnostics`: how many key events arrived and how many card updates went out. */
-  get counts(): { readonly keyEvents: number; readonly badgesSent: number } {
-    return { keyEvents: this.#keyEvents, badgesSent: this.#badgesSent };
+  get counts(): { readonly keyEvents: number; readonly badgesSent: number; readonly mouse: Readonly<Record<'down' | 'up' | 'move' | 'wheel', number>>; readonly mouseCards: number } {
+    return { keyEvents: this.#keyEvents, badgesSent: this.#badgesSent, mouse: { ...this.#mouseEvents }, mouseCards: this.#mouseCards };
   }
 
   /** True once any key event arrived (used only to diagnose missing permissions). */

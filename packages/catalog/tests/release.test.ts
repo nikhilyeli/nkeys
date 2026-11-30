@@ -16,7 +16,7 @@ describe('buildCatalogIndex', () => {
       version: '2026.11.30',
       generated: '2026-11-30T12:00:00Z',
       packs: [
-        { id: 'adobe.photoshop', name: 'Adobe Photoshop', file: 'photoshop.json', sha256: fakeHash(JSON.stringify(photoshop)), bindings: 34, draft: false },
+        { id: 'adobe.photoshop', name: 'Adobe Photoshop', file: 'photoshop.json', sha256: fakeHash(JSON.stringify(photoshop)), bindings: photoshop.bindings.length, draft: false },
         { id: 'blender.blender', name: 'Blender', file: 'blender.json', sha256: fakeHash(JSON.stringify(blender)), bindings: 15, draft: true },
       ],
     });

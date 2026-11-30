@@ -2,6 +2,40 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 9c (held modifiers, Sticky Keys, mouse counts) choices
+
+- **Manual checks passed on Windows (user, 2026-11-30):** waiting card, Shift typing, drag/scroll without ×N, double-click, Sticky Keys latch and lock, pause clears the waiting card. Phase 9b mouse cards checked in the same pass.
+
+- **Waiting card** is its own model (`pending: true`, id `p<N>`), not a shortcut card.
+  - It updates in place as modifiers change and ignores modifier auto-repeat.
+  - It is removed with a `dismiss: true` model when a key or click completes it, when all modifiers are released, on reset and on pause.
+  - It never counts towards the card limit.
+  - It shows only when a non-Shift modifier is held (Shift alone is typing) or a Sticky Keys modifier is latched or locked. It never shows for Windows AltGr.
+  - After a shortcut, no new waiting card appears until every modifier is released, so holding Ctrl for Ctrl+J, Ctrl+K stays calm.
+- **Renderer:** the waiting card is dashed, at 62% opacity, and fades in after 180 ms, so quick shortcuts never flash it. The key still to come is drawn as "…", not as a keycap.
+- **Sticky Keys:**
+  - A modifier pressed and released with no other key or click in between steps from none to latched, then locked, then none again, as Windows and macOS do.
+  - A latched modifier joins the next key or click and is then used up; a locked one stays.
+  - It is off unless the OS setting is on. nKeys reads the setting every 10 s, so turning Sticky Keys on with five Shift presses is picked up:
+    - Windows: bit 1 of `Flags` in `HKCU\Control Panel\Accessibility\StickyKeys` (`510` is the default, off).
+    - macOS: `defaults read com.apple.universalaccess stickyKey`.
+    - GNOME: `gsettings get org.gnome.desktop.a11y.keyboard stickykeys-enable`.
+  - nKeys has no setting of its own for it yet. The macOS and Linux reads are untested on a real machine.
+- **Mouse counts:** drag and scroll update one card without ×N. Clicks still count, except that a second plain click with the same button and modifiers within 400 ms replaces the click card with a **Double-click** card.
+
+## 2026-11-30 — User feedback on mouse cards: D26–D28 and phases 9c–9e
+
+- **Finding:** mouse cards were being produced (diagnostics: a test Shift + 3 wheel notches gave 3 cards; real Photoshop use gave 19), but holding Alt/Shift/Ctrl felt like "extra presses", counts grew with mouse use, and Sticky Keys wasn't handled. `--diagnostics` now also counts mouse events by type and mouse cards (never positions).
+- **Decided (user):** D26 waiting card for held modifiers, no ×N from movement, double-click, Sticky Keys; D27 pointer ring and mouse widget, both switchable; D28 elevated apps, full-screen/system UI, start at sign-in, macOS/Linux parity. Built as phases 9c, 9d, 9e, before packaging (10).
+
+## 2026-11-30 — Phase 9b (modifier + mouse) choices
+
+- **Mouse gestures are combo "keys"** (`MOUSE_GESTURES` in core): Click, RightClick, MiddleClick, Drag, RightDrag, MiddleDrag, Scroll. Packs write them like keys (`Alt+Drag`, `Mod+Click`, per-platform `{ win: 'Alt+RightDrag', mac: 'Ctrl+Option+Drag' }`); labels read "Click", "Right-drag", "Scroll". They can't be single keys.
+- **Only with a modifier:** plain clicks, drags and scrolling never show, in either display mode. The modifier must be held when the button goes down. A press becomes a drag after 6 px of movement; the drag card stays held until release. Scroll cards count up (×N).
+- **uiohook detail:** uiohook-napi only emits plain moves as `mousemove`; moves with a button held arrive as type 10 ("dragged") on its `input` event only, so the hook listens there for all mouse events. Positions are used only for the 6 px drag check and never stored.
+- **Photoshop pack** gained unverified mouse bindings: Alt+Scroll Zoom, Mod+Scroll Scroll Left / Right, Mod+Click Load Layer as Selection, Alt+Drag Duplicate While Moving, Alt+right-drag (Windows/Linux) / ⌃⌥+drag (macOS) Brush Size / Hardness.
+- **Demo** gained Alt+Drag and Alt+Scroll scenes (screenshots 12 and 13 in every set).
+
 ## 2026-11-30 — Phase 9 (pause, restart hook) choices
 
 - **Pause** from the tray (checkbox) or with **Ctrl+Alt+Shift+F12** (Control+Option+Shift+F12 on macOS), the D2 hotkey. The hotkey is detected in `LiveSession` from its own record of held modifiers, so it works while paused and is never shown as a shortcut. A short "nKeys paused / resumed" card shows the hotkey for every platform; resuming resets the engine so keys released while paused can't stick. The tray status says "Paused". Pause is per session (not saved): nKeys always starts listening.

@@ -27,6 +27,7 @@ import { detectForeground } from './foreground';
 import { KeyboardHook } from './hook';
 import { ImportManager, defaultImportSources } from './imports';
 import { LiveSession } from './liveSession';
+import { watchStickyKeys } from './stickyKeys';
 import { buildManagerApps } from './managerModel';
 import { ManagerWindow } from './managerWindow';
 import { Overlay } from './overlayWindow';
@@ -536,7 +537,7 @@ async function runLive(
     }
   }
 
-  const result = await hook.start((type, keycode) => session.key(type, keycode));
+  const result = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
   if (!result.ok) {
     console.error(`[hook] failed to start: ${result.error}`);
     setStatus('Keyboard hook failed');
@@ -545,6 +546,12 @@ async function runLive(
   }
 
   watcher.start();
+
+  // D26: a modifier tapped with Sticky Keys on waits for the next key, as the OS does.
+  watchStickyKeys(platform, (on) => {
+    session.setStickyKeys(on);
+    console.info(`[sticky keys] ${on ? 'on' : 'off'} in the OS settings`);
+  });
 
   // Phase 9: pause (tray or Ctrl+Alt+Shift+F12) and restarting the hook.
   const listening = preflight.kind === 'wayland' ? 'Listening (XWayland apps only)' : 'Listening';
@@ -555,7 +562,7 @@ async function runLive(
   restartHook = async (): Promise<void> => {
     hook.stop();
     session.reset();
-    const again = await hook.start((type, keycode) => session.key(type, keycode));
+    const again = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
     if (again.ok) {
       setStatus(session.paused ? 'Paused' : listening);
       console.info('[hook] restarted');
@@ -568,8 +575,8 @@ async function runLive(
   if (diagnostics) {
     let last = '';
     setInterval(() => {
-      const { keyEvents, badgesSent } = session.counts;
-      const line = `[diagnostics] key events ${keyEvents}, cards sent ${badgesSent}, hook ${hook.running ? 'running' : 'stopped'}, pack ${selector.current.appName ?? 'none'}`;
+      const { keyEvents, badgesSent, mouse, mouseCards } = session.counts;
+      const line = `[diagnostics] key events ${keyEvents}, mouse down/up/move/wheel ${mouse.down}/${mouse.up}/${mouse.move}/${mouse.wheel} (${mouseCards} mouse cards), cards sent ${badgesSent}, hook ${hook.running ? 'running' : 'stopped'}, pack ${selector.current.appName ?? 'none'}`;
       if (line !== last) console.info(line);
       last = line;
     }, 5_000);

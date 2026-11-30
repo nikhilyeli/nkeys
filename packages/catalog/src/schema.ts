@@ -1,4 +1,4 @@
-import { ComboParseError, parseCombo, type Binding, type ComboNotation, type KeyName, type PackPlatform } from '@nkeys/core';
+import { ComboParseError, isMouseGesture, parseCombo, type Binding, type ComboNotation, type KeyName, type PackPlatform } from '@nkeys/core';
 import { z } from 'zod';
 
 /** Pack file format version this build understands (PLAN §6.1). */
@@ -186,6 +186,7 @@ function parseSingleKey(raw: unknown): KeyName {
   if (typeof raw !== 'string') throw new Error('single keys must be strings');
   const combo = parseCombo(raw, 'neutral');
   if (combo.mods.length > 0) throw new Error(`"${raw}" has modifiers; single keys can't`);
+  if (isMouseGesture(combo.key)) throw new Error(`"${raw}" is a mouse gesture; those need a modifier (e.g. Alt+Drag)`);
   return combo.key;
 }
 

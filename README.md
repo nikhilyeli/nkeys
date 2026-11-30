@@ -64,6 +64,20 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
 
+## Modifier + mouse
+
+Hold a modifier and click, drag or scroll: nKeys shows cards like **Alt + Drag**, **Ctrl/⌘ + Click** and **Alt + Scroll**, with the action when the app's pack knows it (e.g. Alt + Scroll → Zoom in Photoshop). Plain mouse use never shows. Drag and scroll cards never count up (×N) from movement; two quick clicks become one **Double-click** card.
+
+![Alt + Drag in the demo](docs/screenshots/dark/12-alt-drag.png)
+
+## Held modifiers and Sticky Keys
+
+While you hold Ctrl, Alt, ⌘ or the Windows key, one faded **waiting** card shows what is held (e.g. **Ctrl + Alt + …**); it turns into the shortcut when you press a key or click, and disappears if you let go. Shift alone doesn't raise one, since that is ordinary typing, and neither does AltGr.
+
+If Sticky Keys is on in the OS (Windows, macOS, GNOME), nKeys follows it: a tapped modifier waits and combines with the next key, tapping it twice locks it until tapped again.
+
+![Waiting card while Ctrl + Alt + Shift are held](docs/screenshots/dark/14-waiting.png)
+
 ## Shortcut Manager
 
 Tray › **Shortcuts…** opens a window listing every app's shortcuts with Windows, macOS and Linux keys side by side. Search by action, keys or app (Ctrl+F); click a shortcut to change its name or keys (type them or press **Record**), add new ones, remove or reset them. Changes apply to the overlay at once and are saved in your shortcuts folder (tray › **Open shortcuts folder**), one JSON file per app, which you can also edit, back up or share.

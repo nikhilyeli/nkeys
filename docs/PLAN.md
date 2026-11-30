@@ -50,12 +50,15 @@ Defaults are assumed until you change them. Mark a row **Change: …** to overri
 | D17 | Action icons? | Optional `icon` per binding, drawn from an icon pack. Bundle an open-source icon set (licence checked) and our own per-app themed packs; users can add icon packs in the user layer. Never ship vendor (e.g. Adobe) icons. | Open |
 | D18 | Overlay position? | Presets: bottom-centre (default), bottom-left, bottom-right, top-centre, plus margins, so cards can sit beside a webcam bubble. | Open |
 | D19 | Settings window timing? | Move from v1.1 into v1 (phase 9): themes, layout, position, columns, timings, stacking, icon pack, display. | Open |
-| D20 | Modifier + mouse timing? | Move from v1.1 into v1 (new phase 9b): Alt/Option+drag, Alt+click, Alt+scroll, Shift+click, shown as "Alt + Drag" cards with the action when a pack defines it. | Open |
+| D20 | Modifier + mouse timing? | Move from v1.1 into v1 (new phase 9b): Alt/Option+drag, Alt+click, Alt+scroll, Shift+click, shown as "Alt + Drag" cards with the action when a pack defines it. | **Decided** (built in phase 9b, 30 Nov) |
 | D21 | Stacking and app bundle? | Stacking options in settings: max cards (1–5), newest at bottom or top, grow up or down. A real app icon and signed installers in phase 10 replace the code-drawn tray icon. | Open |
 | D22 | Show every key press? | Configurable display mode: **Shortcuts only (default)** or All keys (typing and single letters too; shortcuts still get action labels). Toggle in tray and settings. | **Decided** (user, 30 Nov) |
 | D23 | Manage shortcuts? | A Shortcut Manager window: per app, view and search every binding with its Windows and macOS keys side by side, edit keys per platform (every letter, digit and named key), add/remove bindings; edits go to the user layer and apply live. | **Decided** (user, 30 Nov) |
 | D24 | Shortcut directory? | All three: (a) an **in-app library** to browse and search every app's shortcuts by app and category; (b) a **folder of pack files** (`userData/packs/<app>.json`, opened from the tray, watched for edits, easy to back up and share); (c) an **online website** generated from the catalog (phase 8), searchable. | **Decided** (user, 30 Nov) |
 | D25 | Appearance? | Appearance tab: placement presets (top/bottom × left/centre/right), display, X/Y nudge; size 75–175%; card opacity 30–100%; font colour (theme or custom); font style (System, Rounded, Monospace, Serif or an installed font), weight, italic; live sample cards; reset. Brings D18 and part of D19 forward. | **Decided** (user, 30 Nov) |
+| D26 | Held modifiers and Sticky Keys? | Held Alt/Shift/Ctrl/⌘ show one faded **"waiting"** card (e.g. "Ctrl + Alt + …") that turns into the shortcut when a key or click completes it and vanishes if released alone; mouse cards never count from movement (drag/scroll have no ×N); double-clicks are named; **Windows Sticky Keys** (and macOS Sticky Keys) latched modifiers show as waiting and combine with the next key. | **Decided** (user, 30 Nov) |
+| D27 | Mouse visuals? | **Both, switchable:** a ring that follows the pointer (flashes on left/right/middle clicks and double-clicks, arrows for scroll and drag direction, trackpad scroll and pinch), and a mouse widget beside the cards. Each on/off in Appearance. | **Decided** (user, 30 Nov) |
+| D28 | Work everywhere? | See keys in admin/elevated apps (run elevated or UIAccess), stay visible over full-screen apps and system UI where the OS allows, start at sign-in, and the same on macOS and Linux. | **Decided** (user, 30 Nov) |
 
 ### Additions beyond the brief
 
@@ -268,11 +271,14 @@ Commit each phase when its check passes. "You" = needs a person at a real deskto
 | 8. Online catalog + website | `nkeys-catalog` repo + CI, updater with hash check, rollback, toggle; static searchable shortcut website from the catalog on GitHub Pages (D24c) | Offline start works; new release is picked up; corrupt download is rejected; website lists and searches every pack | Both |
 | 9. Tray + settings | Pause, display picker, pause hotkey, persisted settings, pack status; settings window with themes, layouts, position presets, stacking and icon packs (D15–D19, D21) | Settings survive restart; pause stops all badges; each theme/layout/position looks right in demo screenshots | Both |
 | 9b. Mouse modifiers | Alt/Option+drag, Alt+click, Alt+scroll, Shift+click via uiohook mouse events; pack bindings for mouse actions (D20) | "Alt + Drag" shows on Blend If sliders; plain clicks never show | Both |
+| 9c. Modifiers and Sticky Keys | Waiting card for held modifiers; no ×N from mouse movement; double-click; Sticky Keys (D26) | Holding Ctrl+Alt shows one faded waiting card; Alt+drag/scroll show no count; Sticky Keys sequences show the combined shortcut | Both |
+| 9d. Mouse ring and widget | Pointer ring (clicks, double-clicks, scroll/drag direction, trackpad) and mouse widget, switchable (D27) | Ring follows the pointer and flashes per button; widget mirrors it; both can be turned off | Both |
+| 9e. Everywhere | Elevated mode for admin apps, keep-on-top over full-screen and system UI, start at sign-in on Windows/macOS/Linux (D28) | Keys in an elevated app show when nKeys runs elevated; overlay stays on top; nKeys starts after sign-in when enabled | You |
 | 10. Packaging | electron-builder: NSIS (Win), DMG (mac), AppImage + .deb (Linux); unpack native modules from asar | Installed app runs the hook on a clean user on each OS | You |
 
 Build each installer on its own OS (or in CI runners per OS).
 
-**Build order** (user, 30 Nov): 0–6 done → 7 (finish Photoshop import) → 7a (themes, key display) → 7b (Shortcut Manager, directory) → 7c (appearance, user request) → 8 (catalog + website) → 9 → 9b → 10.
+**Build order** (user, 30 Nov): 0–6 done → 7 (finish Photoshop import) → 7a (themes, key display) → 7b (Shortcut Manager, directory) → 7c (appearance, user request) → 8 (catalog + website) → 9 → 9b → 9c → 9d → 9e → 10.
 
 ### Manual test pass before release
 
