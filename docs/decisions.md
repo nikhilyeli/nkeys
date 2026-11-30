@@ -11,6 +11,7 @@ Settled decisions and findings that change the plan. Newest first.
 - **Preload bundling fix:** with two preloads, electron-vite split shared code into a chunk the sandbox can't load (`require("./chunks/…")`), which would have broken the overlay too. Preloads now build with `isolatedEntries: true` and `externalizeDeps: false`, so each is one standalone file.
 - **While editing,** the Linux and Source columns are hidden so the table stays readable (they're in the edit panel).
 - **Dev-only `--manager-shots=<dir>`** captures the Manager (all apps, a search, the edit panel) into `docs/screenshots/manager`.
+- **Manual checks passed (Windows, 2026-11-30):** search, record and save a key, label on the overlay, reset to default, folder edits picked up live.
 - **Online website (D24c)** stays with phase 8 (catalog).
 
 ## 2026-11-30 — Phase 7a (themes and key display) choices
