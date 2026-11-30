@@ -12,6 +12,7 @@ Settled decisions and findings that change the plan. Newest first.
 - **Tests get their own tsconfig** (`tsconfig.test.json`, Node + DOM types) so renderer code can be tested without adding DOM types to the main process.
 - **Dev-only renderer log:** renderer warnings and errors are forwarded to the terminal when running from source.
 - **One flaky capture:** the first screenshot run after this change showed empty scenes after the Space hold. Two reruns were identical and correct, with no renderer errors; watch for it if it recurs.
+- **Manual check passed (Windows, 2026-11-30):** hold, fade, stacking, ×N, held border and labels in all three columns, watching the live demo.
 
 ## 2026-11-30 — Phase 4 (keyboard hook) choices
 
