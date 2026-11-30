@@ -1,4 +1,4 @@
-import { KEYCODES, isKeyName, isModifierKey, type KeyName, type PhysicalModifier } from './keymap.ts';
+import { KEYCODES, MOUSE_GESTURES, isKeyName, isModifierKey, isMouseGesture, type InputName, type KeyName, type PhysicalModifier } from './keymap.ts';
 import type { Platform } from './types.ts';
 
 /**
@@ -12,10 +12,11 @@ export type NeutralModifier = (typeof NEUTRAL_MODIFIERS)[number];
 export interface Combo {
   /** Neutral modifiers in canonical `NEUTRAL_MODIFIERS` order, no duplicates. */
   readonly mods: readonly NeutralModifier[];
-  readonly key: KeyName;
+  /** A key, or a mouse gesture (phase 9b). */
+  readonly key: InputName;
 }
 
-export function makeCombo(mods: Iterable<NeutralModifier>, key: KeyName): Combo {
+export function makeCombo(mods: Iterable<NeutralModifier>, key: InputName): Combo {
   const set = new Set(mods);
   return { mods: NEUTRAL_MODIFIERS.filter((m) => set.has(m)), key };
 }
@@ -65,7 +66,14 @@ const MOD_LABELS: Record<Platform, Partial<Record<NeutralModifier, string>>> = {
   mac: { MacCtrl: '⌃', Alt: '⌥', Shift: '⇧', Mod: '⌘' },
 };
 
-const COMMON_KEY_LABELS: Partial<Record<KeyName, string>> = {
+const COMMON_KEY_LABELS: Partial<Record<InputName, string>> = {
+  Click: 'Click',
+  RightClick: 'Right-click',
+  MiddleClick: 'Middle-click',
+  Drag: 'Drag',
+  RightDrag: 'Right-drag',
+  MiddleDrag: 'Middle-drag',
+  Scroll: 'Scroll',
   ArrowLeft: '←',
   ArrowRight: '→',
   ArrowUp: '↑',
@@ -97,13 +105,13 @@ const COMMON_KEY_LABELS: Partial<Record<KeyName, string>> = {
   NumpadEnter: 'Num Enter',
 };
 
-const PLATFORM_KEY_LABELS: Record<Platform, Partial<Record<KeyName, string>>> = {
+const PLATFORM_KEY_LABELS: Record<Platform, Partial<Record<InputName, string>>> = {
   win: { Delete: 'Del' },
   linux: { Delete: 'Del' },
   mac: { Backspace: '⌫', Enter: '↩', Delete: '⌦', NumpadEnter: '⌤' },
 };
 
-export function keyLabel(key: KeyName, platform: Platform): string {
+export function keyLabel(key: InputName, platform: Platform): string {
   const platformLabel = PLATFORM_KEY_LABELS[platform][key];
   if (platformLabel) return platformLabel;
   const common = COMMON_KEY_LABELS[key];
@@ -203,7 +211,13 @@ const TOKENS: Record<ComboNotation, Record<string, NeutralModifier>> = {
   mac: MAC_TOKENS,
 };
 
-const KEY_ALIASES: Record<string, KeyName> = {
+const KEY_ALIASES: Record<string, InputName> = {
+  'left-click': 'Click',
+  'right-click': 'RightClick',
+  'middle-click': 'MiddleClick',
+  'right-drag': 'RightDrag',
+  'middle-drag': 'MiddleDrag',
+  wheel: 'Scroll',
   '[': 'BracketLeft',
   ']': 'BracketRight',
   ';': 'Semicolon',
@@ -233,12 +247,13 @@ function own<T>(table: Readonly<Record<string, T>>, key: string): T | undefined 
 }
 
 /** Lower-case full key names, e.g. "space", "f5", "bracketleft". */
-const KEY_NAMES_LOWER: Readonly<Record<string, KeyName>> = Object.fromEntries(
-  (Object.keys(KEYCODES) as KeyName[]).filter((k) => !isModifierKey(k)).map((k) => [k.toLowerCase(), k]),
-);
+const KEY_NAMES_LOWER: Readonly<Record<string, InputName>> = Object.fromEntries([
+  ...(Object.keys(KEYCODES) as KeyName[]).filter((k) => !isModifierKey(k)).map((k) => [k.toLowerCase(), k]),
+  ...MOUSE_GESTURES.map((g) => [g.toLowerCase(), g]),
+]);
 
-function parseKey(token: string): KeyName | undefined {
-  if (isKeyName(token)) return token;
+function parseKey(token: string): InputName | undefined {
+  if (isKeyName(token) || isMouseGesture(token)) return token;
   const lower = token.toLowerCase();
   return own(KEY_ALIASES, lower) ?? own(KEY_NAMES_LOWER, lower);
 }
@@ -250,7 +265,7 @@ export function parseCombo(text: string, notation: ComboNotation): Combo {
 
   const table = TOKENS[notation];
   const mods: NeutralModifier[] = [];
-  let key: KeyName | undefined;
+  let key: InputName | undefined;
 
   for (const token of tokens) {
     const mod = own(table, token.toLowerCase());
@@ -263,7 +278,7 @@ export function parseCombo(text: string, notation: ComboNotation): Combo {
       throw new ComboParseError(text, `"${token}" is platform-specific; use Mod, MacCtrl, Super or Alt in neutral keys`);
     }
     const parsed = parseKey(token);
-    if (!parsed || isModifierKey(parsed)) throw new ComboParseError(text, `unknown key "${token}"`);
+    if (!parsed || (!isMouseGesture(parsed) && isModifierKey(parsed))) throw new ComboParseError(text, `unknown key "${token}"`);
     if (key) throw new ComboParseError(text, 'more than one non-modifier key');
     key = parsed;
   }

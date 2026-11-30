@@ -212,6 +212,40 @@
       "keys": "Space",
       "hold": true,
       "unverified": true
+    },
+    {
+      "id": "view.zoomScroll",
+      "action": "Zoom",
+      "keys": "Alt+Scroll",
+      "unverified": true
+    },
+    {
+      "id": "view.scrollHorizontal",
+      "action": "Scroll Left / Right",
+      "keys": "Mod+Scroll",
+      "unverified": true
+    },
+    {
+      "id": "layer.loadSelection",
+      "action": "Load Layer as Selection (thumbnail)",
+      "keys": "Mod+Click",
+      "unverified": true
+    },
+    {
+      "id": "move.duplicate",
+      "action": "Duplicate While Moving",
+      "keys": "Alt+Drag",
+      "unverified": true
+    },
+    {
+      "id": "brush.sizeHardnessDrag",
+      "action": "Brush Size / Hardness (drag)",
+      "keys": {
+        "win": "Alt+RightDrag",
+        "mac": "Ctrl+Option+Drag",
+        "linux": "Alt+RightDrag"
+      },
+      "unverified": true
     }
   ],
   "source": {

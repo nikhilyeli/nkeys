@@ -1,9 +1,9 @@
 import { Classifier, DEFAULT_SINGLE_KEYS, type ClassifierOptions, type ClassifyContext } from './classify.ts';
-import { isPrintableKey, typedChar, type KeyName } from './keymap.ts';
+import { isPrintableKey, typedChar, type KeyName, type MouseGesture } from './keymap.ts';
 import { columnsFor, type BadgeColumns, type ResolvedBinding, type ShortcutLookup } from './resolve.ts';
 import { KeyTracker, type KeyPress, type KeyRelease } from './tracker.ts';
-import { comboId, makeCombo, neutralFromPhysical, type Combo } from './translate.ts';
-import type { Platform, RawKeyEvent } from './types.ts';
+import { comboId, makeCombo, neutralFromPhysical, type Combo, type NeutralModifier } from './translate.ts';
+import type { Platform, RawKeyEvent, RawMouseEvent } from './types.ts';
 
 /** What the renderer draws (PLAN §4). One card per combo. */
 export interface BadgeModel {
@@ -27,6 +27,9 @@ export interface BadgeModel {
 export type DisplayMode = 'shortcuts' | 'all';
 
 const TYPING_ID = 'typing';
+const MOUSE_HOLD = 'mouse';
+/** Movement (px) before a press with a modifier becomes a drag rather than a click. */
+const DRAG_THRESHOLD_PX = 6;
 const MAX_TYPED = 30;
 
 export interface ActivePack {
@@ -47,7 +50,8 @@ export interface EngineOptions extends ClassifierOptions {
 interface VisibleBadge {
   model: BadgeModel;
   /** Key whose release ends the hold, when held. */
-  holdKey: KeyName | undefined;
+  /** Key (or `mouse`) whose release ends the hold. */
+  holdKey: string | undefined;
 }
 
 /**
@@ -65,6 +69,8 @@ export class Engine {
   #context: ClassifyContext;
   #nextId = 1;
   #displayMode: DisplayMode;
+  /** A mouse button pressed with a modifier held, until it is released. */
+  #mouse: { button: number; x: number; y: number; mods: readonly NeutralModifier[]; dragging: boolean } | undefined;
 
   constructor(options: EngineOptions) {
     this.#platform = options.platform;
@@ -94,8 +100,43 @@ export class Engine {
     return out.kind === 'press' ? this.#press(out) : this.#release(out);
   }
 
+  /**
+   * Mouse input (phase 9b): with a modifier held, a click, drag or scroll becomes a card (`Alt+Drag`, `Mod+Click`).
+   * Plain mouse use never shows. A drag card stays held until the button is released.
+   */
+  handleMouse(event: RawMouseEvent): BadgeModel[] {
+    switch (event.type) {
+      case 'down': {
+        const mods = neutralFromPhysical(this.#tracker.heldModifiers, this.#platform);
+        this.#mouse = mods.length > 0 ? { button: event.button ?? 1, x: event.x ?? 0, y: event.y ?? 0, mods, dragging: false } : undefined;
+        return [];
+      }
+      case 'move': {
+        const m = this.#mouse;
+        if (!m || m.dragging) return [];
+        if (Math.hypot((event.x ?? m.x) - m.x, (event.y ?? m.y) - m.y) < DRAG_THRESHOLD_PX) return [];
+        m.dragging = true;
+        const gesture: MouseGesture = m.button === 2 ? 'RightDrag' : m.button === 3 ? 'MiddleDrag' : 'Drag';
+        return this.#showCombo(makeCombo(m.mods, gesture), event.time, MOUSE_HOLD, true);
+      }
+      case 'up': {
+        const m = this.#mouse;
+        this.#mouse = undefined;
+        if (!m) return [];
+        if (m.dragging) return this.#release({ key: MOUSE_HOLD, time: event.time });
+        const gesture: MouseGesture = m.button === 2 ? 'RightClick' : m.button === 3 ? 'MiddleClick' : 'Click';
+        return this.#showCombo(makeCombo(m.mods, gesture), event.time, gesture);
+      }
+      case 'wheel': {
+        const mods = neutralFromPhysical(this.#tracker.heldModifiers, this.#platform);
+        return mods.length > 0 ? this.#showCombo(makeCombo(mods, 'Scroll'), event.time, 'Scroll') : [];
+      }
+    }
+  }
+
   /** Clear all held state (lock, unlock, suspend, resume). Held cards are released and start their timer. */
   reset(time: number): BadgeModel[] {
+    this.#mouse = undefined;
     this.#tracker.reset();
     this.#classifier.reset();
     const changed: BadgeModel[] = [];
@@ -107,14 +148,14 @@ export class Engine {
 
   #press(press: KeyPress): BadgeModel[] {
     const decision = this.#classifier.classify(press, this.#context);
-    if (decision.show) return this.#showCombo(decision.combo, press);
+    if (decision.show) return this.#showCombo(decision.combo, press.time, press.key);
     if (this.#displayMode !== 'all' || decision.reason === 'altgr') return [];
 
     const shiftOnly = press.mods.every((m) => m === 'Shift' || m === 'ShiftRight');
     if (shiftOnly && isPrintableKey(press.key)) return this.#type(press);
     // Held Ctrl/Cmd/Alt combos still show once; plain keys (Backspace, arrows) count up.
     if (press.repeat && !shiftOnly) return [];
-    return this.#showCombo(makeCombo(neutralFromPhysical(press.mods, this.#platform), press.key), press);
+    return this.#showCombo(makeCombo(neutralFromPhysical(press.mods, this.#platform), press.key), press.time, press.key);
   }
 
   /** All-keys mode: append typed text to the single typing card. */
@@ -135,11 +176,11 @@ export class Engine {
     return [model];
   }
 
-  #showCombo(combo: Combo, press: KeyPress): BadgeModel[] {
-    this.#expire(press.time);
+  #showCombo(combo: Combo, time: number, holdKey: string, forceHold = false): BadgeModel[] {
+    this.#expire(time);
     const id = comboId(combo);
     const resolved = this.#pack?.lookup.find(combo, this.#platform);
-    const holds = this.#holds(combo, resolved);
+    const holds = forceHold || this.#holds(combo, resolved);
 
     const existing = this.#visible.get(id);
     if (existing) {
@@ -148,14 +189,14 @@ export class Engine {
       return [
         this.#update(
           existing,
-          { repeat: existing.model.repeat + 1, held: existing.model.held || holds, time: press.time },
-          holds ? press.key : existing.holdKey,
+          { repeat: existing.model.repeat + 1, held: existing.model.held || holds, time },
+          holds ? holdKey : existing.holdKey,
         ),
       ];
     }
 
-    const model = this.#newModel(id, combo, resolved, holds, press.time);
-    this.#add(id, { model, holdKey: holds ? press.key : undefined });
+    const model = this.#newModel(id, combo, resolved, holds, time);
+    this.#add(id, { model, holdKey: holds ? holdKey : undefined });
     return [model];
   }
 
@@ -168,7 +209,7 @@ export class Engine {
     }
   }
 
-  #release(release: KeyRelease): BadgeModel[] {
+  #release(release: Pick<KeyRelease, 'key' | 'time'> | { key: string; time: number }): BadgeModel[] {
     const changed: BadgeModel[] = [];
     for (const badge of this.#visible.values()) {
       if (badge.model.held && badge.holdKey === release.key) {
@@ -201,7 +242,7 @@ export class Engine {
   #update(
     badge: VisibleBadge,
     patch: Partial<Pick<BadgeModel, 'repeat' | 'held' | 'time' | 'typed' | 'columns'>>,
-    holdKey: KeyName | undefined,
+    holdKey: string | undefined,
   ): BadgeModel {
     badge.model = { ...badge.model, ...patch };
     badge.holdKey = holdKey;

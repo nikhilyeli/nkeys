@@ -2,6 +2,14 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 9b (modifier + mouse) choices
+
+- **Mouse gestures are combo "keys"** (`MOUSE_GESTURES` in core): Click, RightClick, MiddleClick, Drag, RightDrag, MiddleDrag, Scroll. Packs write them like keys (`Alt+Drag`, `Mod+Click`, per-platform `{ win: 'Alt+RightDrag', mac: 'Ctrl+Option+Drag' }`); labels read "Click", "Right-drag", "Scroll". They can't be single keys.
+- **Only with a modifier:** plain clicks, drags and scrolling never show, in either display mode. The modifier must be held when the button goes down. A press becomes a drag after 6 px of movement; the drag card stays held until release. Scroll cards count up (×N).
+- **uiohook detail:** uiohook-napi only emits plain moves as `mousemove`; moves with a button held arrive as type 10 ("dragged") on its `input` event only, so the hook listens there for all mouse events. Positions are used only for the 6 px drag check and never stored.
+- **Photoshop pack** gained unverified mouse bindings: Alt+Scroll Zoom, Mod+Scroll Scroll Left / Right, Mod+Click Load Layer as Selection, Alt+Drag Duplicate While Moving, Alt+right-drag (Windows/Linux) / ⌃⌥+drag (macOS) Brush Size / Hardness.
+- **Demo** gained Alt+Drag and Alt+Scroll scenes (screenshots 12 and 13 in every set).
+
 ## 2026-11-30 — Phase 9 (pause, restart hook) choices
 
 - **Pause** from the tray (checkbox) or with **Ctrl+Alt+Shift+F12** (Control+Option+Shift+F12 on macOS), the D2 hotkey. The hotkey is detected in `LiveSession` from its own record of held modifiers, so it works while paused and is never shown as a shortcut. A short "nKeys paused / resumed" card shows the hotkey for every platform; resuming resets the engine so keys released while paused can't stick. The tray status says "Paused". Pause is per session (not saved): nKeys always starts listening.

@@ -131,3 +131,26 @@ describe('formatCombo', () => {
     }
   });
 });
+
+describe('mouse gestures in combos (phase 9b)', () => {
+  it('parses gestures as the "key" of a combo, in any notation', () => {
+    expect(comboId(parseCombo('Alt+Drag', 'neutral'))).toBe('Alt+Drag');
+    expect(comboId(parseCombo('Mod+Click', 'neutral'))).toBe('Mod+Click');
+    expect(comboId(parseCombo('Ctrl+Option+Drag', 'mac'))).toBe('MacCtrl+Alt+Drag');
+    expect(comboId(parseCombo('Alt+right-click', 'win'))).toBe('Alt+RightClick');
+    expect(comboId(parseCombo('Ctrl+scroll', 'linux'))).toBe('Mod+Scroll');
+  });
+
+  it('labels gestures for people', () => {
+    expect(renderColumn(parseCombo('Alt+RightDrag', 'neutral'), 'win')).toEqual(['Alt', 'Right-drag']);
+    expect(renderColumn(parseCombo('Mod+Click', 'neutral'), 'mac')).toEqual(['⌘', 'Click']);
+    expect(keyLabel('Scroll', 'linux')).toBe('Scroll');
+    expect(keyLabel('MiddleClick', 'win')).toBe('Middle-click');
+  });
+
+  it('round-trips through formatCombo', () => {
+    const combo = parseCombo('Alt+Shift+Drag', 'neutral');
+    expect(formatCombo(combo, 'mac')).toBe('Option+Shift+Drag');
+    expect(comboId(parseCombo(formatCombo(combo, 'mac') ?? '', 'mac'))).toBe('Alt+Shift+Drag');
+  });
+});

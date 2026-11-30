@@ -1,4 +1,4 @@
-import { KEYCODES, type DisplayMode, type KeyName, type Platform, type RawKeyEvent } from '@nkeys/core';
+import { KEYCODES, type DisplayMode, type KeyName, type Platform, type RawKeyEvent, type RawMouseEvent } from '@nkeys/core';
 
 /** Demo mode replays a short session without the keyboard hook (PLAN §3 additions). */
 export const DEMO_APP_ID = 'adobe.photoshop';
@@ -18,6 +18,11 @@ export type DemoStep =
       readonly at: number;
       /** Switch between shortcuts-only and every key press (D22). */
       readonly mode: DisplayMode;
+    }
+  | {
+      readonly at: number;
+      /** A mouse event (phase 9b). */
+      readonly mouse: Omit<RawMouseEvent, 'time'>;
     };
 
 export interface DemoShot {
@@ -85,6 +90,17 @@ export function demoScript(platform: Platform): DemoScript {
   chord(t + 200, 'Enter');
   steps.push({ at: 18_500, mode: 'shortcuts' });
 
+  // Modifier + mouse (phase 9b), back in Photoshop: Alt + drag (held while dragging), then Alt + scroll ×3
+  steps.push({ at: 18_900, pack: 'adobe.photoshop' });
+  key('down', 'Alt', 19_000);
+  steps.push({ at: 19_100, mouse: { type: 'down', button: 1, x: 400, y: 300 } });
+  for (let i = 1; i <= 5; i++) steps.push({ at: 19_100 + i * 80, mouse: { type: 'move', x: 400 + i * 18, y: 300 + i * 4 } });
+  steps.push({ at: 19_800, mouse: { type: 'up', button: 1, x: 490, y: 320 } });
+  key('up', 'Alt', 19_900);
+  key('down', 'Alt', 20_500);
+  for (const at of [20_600, 20_700, 20_800]) steps.push({ at, mouse: { type: 'wheel', rotation: -1 } });
+  key('up', 'Alt', 21_000);
+
   steps.sort((a, b) => a.at - b.at);
 
   return {
@@ -101,7 +117,9 @@ export function demoScript(platform: Platform): DemoScript {
       { at: 12_200, name: '09-vscode-toggle-terminal' },
       { at: 16_400, name: '10-every-key-typing' },
       { at: 16_800, name: '11-every-key-enter' },
+      { at: 19_600, name: '12-alt-drag' },
+      { at: 21_100, name: '13-alt-scroll' },
     ],
-    loopMs: 19_000,
+    loopMs: 22_500,
   };
 }

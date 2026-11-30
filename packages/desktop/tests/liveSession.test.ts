@@ -132,3 +132,16 @@ describe('LiveSession — pause (D2 hotkey, tray)', () => {
     });
   });
 });
+
+describe('LiveSession — mouse (phase 9b)', () => {
+  it('Alt + scroll shows Zoom from the Photoshop pack; nothing while paused', () => {
+    const { session, sent, key } = setup();
+    key('down', 'Alt', 0);
+    session.mouse({ type: 'wheel', rotation: -1 });
+    expect(sent.at(-1)).toMatchObject({ combo: 'Alt+Scroll', action: 'Zoom' });
+    session.setPaused(true);
+    const before = sent.length;
+    session.mouse({ type: 'wheel', rotation: -1 });
+    expect(sent).toHaveLength(before);
+  });
+});

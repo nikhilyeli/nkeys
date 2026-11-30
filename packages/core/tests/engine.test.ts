@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Engine, type ActivePack, type BadgeModel } from '../src/engine.ts';
-import type { RawKeyEvent } from '../src/types.ts';
+import type { RawKeyEvent, RawMouseEvent } from '../src/types.ts';
 import { ShortcutLookup } from '../src/resolve.ts';
 import { chord, down, up } from './helpers.ts';
 
@@ -208,5 +208,91 @@ describe('Engine — all-keys display mode (D22)', () => {
     expect(type(e, 'ok', 0).at(-1)?.typed).toBe('ok');
     e.setDisplayMode('shortcuts');
     expect(type(e, 'no', 5_000)).toEqual([]);
+  });
+});
+
+describe('Engine — modifier + mouse (phase 9b)', () => {
+  const m = (e: Engine, ev: RawMouseEvent) => e.handleMouse(ev);
+  const click = (e: Engine, t: number, button: 1 | 2 | 3 = 1) => [
+    ...m(e, { type: 'down', button, x: 100, y: 100, time: t }),
+    ...m(e, { type: 'up', button, x: 101, y: 100, time: t + 50 }),
+  ];
+  const withPack = () => {
+    const e = new Engine({ platform: 'win' });
+    e.setPack({
+      lookup: new ShortcutLookup([
+        { action: 'Zoom', keys: 'Alt+Scroll' },
+        { action: 'Load Selection from Layer', keys: 'Mod+Click' },
+        { action: 'Brush Size and Hardness', keys: { win: 'Alt+RightDrag', mac: 'Ctrl+Option+Drag' } },
+      ]),
+    });
+    return e;
+  };
+
+  it('plain clicks, drags and scrolling never show', () => {
+    const e = new Engine({ platform: 'win' });
+    expect(click(e, 0)).toEqual([]);
+    expect(m(e, { type: 'wheel', time: 10, rotation: 1 })).toEqual([]);
+  });
+
+  it('modifier + click shows a card, labelled from the pack', () => {
+    const e = withPack();
+    e.handle(down('Ctrl', 0));
+    const [card] = click(e, 10);
+    expect(card).toMatchObject({ combo: 'Mod+Click', action: 'Load Selection from Layer', columns: { win: ['Ctrl', 'Click'], mac: ['⌘', 'Click'] } });
+  });
+
+  it('right and middle clicks are named', () => {
+    const e = new Engine({ platform: 'win' });
+    e.handle(down('Shift', 0));
+    expect(click(e, 10, 2)[0]).toMatchObject({ combo: 'Shift+RightClick' });
+    expect(click(e, 3_000, 3)[0]).toMatchObject({ combo: 'Shift+MiddleClick' });
+  });
+
+  it('modifier + drag stays held while dragging, then starts its timer on release', () => {
+    const e = new Engine({ platform: 'win' });
+    e.handle(down('Alt', 0));
+    expect(m(e, { type: 'down', button: 1, x: 100, y: 100, time: 10 })).toEqual([]);
+    expect(m(e, { type: 'move', x: 103, y: 101, time: 20 })).toEqual([]); // a small wobble is still a click
+    const [drag] = m(e, { type: 'move', x: 140, y: 100, time: 30 });
+    expect(drag).toMatchObject({ combo: 'Alt+Drag', held: true });
+    expect(m(e, { type: 'move', x: 200, y: 100, time: 40 })).toEqual([]);
+    const [released] = m(e, { type: 'up', button: 1, x: 200, y: 100, time: 900 });
+    expect(released).toMatchObject({ id: drag?.id, held: false, time: 900 });
+  });
+
+  it('per-platform mouse bindings: Alt + right-drag on Windows', () => {
+    const e = withPack();
+    e.handle(down('Alt', 0));
+    m(e, { type: 'down', button: 2, x: 0, y: 0, time: 10 });
+    expect(m(e, { type: 'move', x: 50, y: 0, time: 20 })[0]).toMatchObject({ combo: 'Alt+RightDrag', action: 'Brush Size and Hardness' });
+  });
+
+  it('Ctrl + Option + drag on macOS uses the macOS binding', () => {
+    const e = new Engine({ platform: 'mac' });
+    e.setPack({ lookup: new ShortcutLookup([{ action: 'Brush Size and Hardness', keys: { win: 'Alt+RightDrag', mac: 'Ctrl+Option+Drag' } }]) });
+    e.handle(down('Ctrl', 0));
+    e.handle(down('Alt', 1));
+    m(e, { type: 'down', button: 1, x: 0, y: 0, time: 10 });
+    expect(m(e, { type: 'move', x: 0, y: 40, time: 20 })[0]).toMatchObject({ combo: 'MacCtrl+Alt+Drag', action: 'Brush Size and Hardness' });
+  });
+
+  it('modifier + scroll counts up on one card', () => {
+    const e = withPack();
+    e.handle(down('Alt', 0));
+    const out = [10, 40, 70].flatMap((t) => m(e, { type: 'wheel', time: t, rotation: -1 }));
+    expect(out.map((b) => [b.combo, b.repeat, b.action])).toEqual([
+      ['Alt+Scroll', 1, 'Zoom'],
+      ['Alt+Scroll', 2, 'Zoom'],
+      ['Alt+Scroll', 3, 'Zoom'],
+    ]);
+  });
+
+  it('a mouse press without a modifier is forgotten, even if a modifier is pressed mid-drag', () => {
+    const e = new Engine({ platform: 'win' });
+    m(e, { type: 'down', button: 1, x: 0, y: 0, time: 0 });
+    e.handle(down('Alt', 10));
+    expect(m(e, { type: 'move', x: 80, y: 0, time: 20 })).toEqual([]);
+    expect(m(e, { type: 'up', button: 1, x: 80, y: 0, time: 30 })).toEqual([]);
   });
 });

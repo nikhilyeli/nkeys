@@ -72,6 +72,13 @@ describe('parsePack', () => {
       expect(issues.map((i) => i.where)).toEqual(['singleKeys[2]', 'singleKeys[3]']);
     });
 
+    it('rejects mouse gestures as single keys, but accepts them with a modifier in bindings', () => {
+      const { pack, issues } = parsePack({ ...base, singleKeys: ['Space', 'Click'], bindings: [{ action: 'Zoom', keys: 'Alt+Scroll' }] }, 'user');
+      expect(pack?.singleKeys).toEqual(['Space']);
+      expect(issues).toEqual([expect.objectContaining({ where: 'singleKeys[1]', message: expect.stringMatching(/mouse gesture/) })]);
+      expect(pack?.bindings).toHaveLength(1);
+    });
+
     it('keeps an empty singleKeys list (an app with no single-key shortcuts)', () => {
       expect(parsePack({ ...base, singleKeys: [] }, 'user').pack?.singleKeys).toEqual([]);
     });

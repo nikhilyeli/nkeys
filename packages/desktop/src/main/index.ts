@@ -536,7 +536,7 @@ async function runLive(
     }
   }
 
-  const result = await hook.start((type, keycode) => session.key(type, keycode));
+  const result = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
   if (!result.ok) {
     console.error(`[hook] failed to start: ${result.error}`);
     setStatus('Keyboard hook failed');
@@ -555,7 +555,7 @@ async function runLive(
   restartHook = async (): Promise<void> => {
     hook.stop();
     session.reset();
-    const again = await hook.start((type, keycode) => session.key(type, keycode));
+    const again = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
     if (again.ok) {
       setStatus(session.paused ? 'Paused' : listening);
       console.info('[hook] restarted');

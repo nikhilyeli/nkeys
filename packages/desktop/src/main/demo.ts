@@ -48,6 +48,10 @@ export function startDemo(options: DemoOptions): DemoRun {
           engine.setDisplayMode(step.mode);
           return;
         }
+        if ('mouse' in step) {
+          for (const badge of engine.handleMouse({ ...step.mouse, time: start + step.at })) options.send(badge);
+          return;
+        }
         for (const badge of engine.handle({ ...step.event, time: start + step.at })) options.send(badge);
       });
     }

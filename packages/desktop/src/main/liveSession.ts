@@ -1,5 +1,5 @@
 import type { PackStore } from '@nkeys/catalog';
-import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform } from '@nkeys/core';
+import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform, type RawMouseEvent } from '@nkeys/core';
 
 /** Pause hotkey (D2): Ctrl+Alt+Shift+F12, which is Control+Option+Shift+F12 on a Mac. */
 const PAUSE_KEY = KEYCODES.F12;
@@ -103,6 +103,15 @@ export class LiveSession {
   #holds(codes: ReadonlySet<number>): boolean {
     for (const c of codes) if (this.#held.has(c)) return true;
     return false;
+  }
+
+  /** Mouse input from the hook (phase 9b): modifier + click, drag or scroll. Ignored while paused. */
+  mouse(event: Omit<RawMouseEvent, 'time'>): void {
+    if (this.#paused) return;
+    for (const badge of this.#engine.handleMouse({ ...event, time: this.#now() })) {
+      this.#badgesSent++;
+      this.#send(badge);
+    }
   }
 
   /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
