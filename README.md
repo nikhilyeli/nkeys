@@ -61,7 +61,7 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | `--theme=auto\|light\|dark` | Theme (default: match the system) |
 | `--accent=blue\|violet\|green\|amber\|rose\|graphite` | Colour preset |
 | `--all-keys` | Show every key press, not just shortcuts |
-| `--mouse-ring=off|clicks|always` | Mouse ring at the pointer (default: while clicking) |
+| `--mouse-ring=off\|clicks\|always` | Mouse ring at the pointer (default: while clicking) |
 | `--mouse-widget` | Show the mouse beside the cards |
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
