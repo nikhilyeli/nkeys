@@ -71,3 +71,64 @@ describe('LiveSession', () => {
     expect(session.receivedAny).toBe(true);
   });
 });
+
+describe('LiveSession — pause (D2 hotkey, tray)', () => {
+  const hotkey = (key: (type: 'down' | 'up', name: KeyName, at: number) => void, at: number) => {
+    key('down', 'Ctrl', at);
+    key('down', 'Alt', at + 1);
+    key('down', 'Shift', at + 2);
+    key('down', 'F12', at + 3);
+    key('up', 'F12', at + 4);
+    key('up', 'Shift', at + 5);
+    key('up', 'Alt', at + 6);
+    key('up', 'Ctrl', at + 7);
+  };
+
+  it('Ctrl+Alt+Shift+F12 pauses: a status card shows, shortcuts stop, the hotkey itself never shows', () => {
+    const { session, sent, key } = setup();
+    hotkey(key, 0);
+    expect(session.paused).toBe(true);
+    expect(sent).toEqual([expect.objectContaining({ id: 'nkeys-pause', action: expect.stringMatching(/paused/i) })]);
+    key('down', 'Ctrl', 100);
+    key('down', 'J', 110);
+    key('up', 'J', 120);
+    key('up', 'Ctrl', 130);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('pressing it again resumes, with no stuck modifiers', () => {
+    const { session, sent, key } = setup();
+    hotkey(key, 0);
+    key('down', 'Ctrl', 100); // keyup lost while paused
+    hotkey(key, 200);
+    expect(session.paused).toBe(false);
+    expect(sent.at(-1)).toMatchObject({ id: 'nkeys-pause', action: expect.stringMatching(/resumed/i) });
+    key('down', 'J', 300);
+    key('up', 'J', 310);
+    expect(sent.filter((b) => b.combo === 'Mod+J')).toEqual([]);
+    key('down', 'Ctrl', 400);
+    key('down', 'J', 410);
+    expect(sent.at(-1)).toMatchObject({ combo: 'Mod+J' });
+  });
+
+  it('can be paused from the tray and reports changes', () => {
+    const changes: boolean[] = [];
+    const { session, sent } = setup();
+    session.onPauseChange((p) => changes.push(p));
+    session.setPaused(true);
+    session.setPaused(true);
+    session.setPaused(false);
+    expect(changes).toEqual([true, false]);
+    expect(sent.map((b) => b.action)).toEqual([expect.stringMatching(/paused/i), expect.stringMatching(/resumed/i)]);
+  });
+
+  it('shows the hotkey on the status card for every platform', () => {
+    const { session, sent } = setup();
+    session.setPaused(true);
+    expect(sent[0]?.columns).toEqual({
+      win: ['Ctrl', 'Alt', 'Shift', 'F12'],
+      mac: ['⌃', '⌥', '⇧', 'F12'],
+      linux: ['Ctrl', 'Alt', 'Shift', 'F12'],
+    });
+  });
+});

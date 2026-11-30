@@ -97,6 +97,7 @@ nKeys downloads the shortcut catalog from this repo's [`catalog` release](https:
 - **macOS:** allow nKeys (or, when running from source, your terminal app) under System Settings › Privacy & Security › **Accessibility**, and on some versions **Input Monitoring**. nKeys asks and starts as soon as access is granted.
 - **Windows:** if the app you record runs as administrator, run nKeys as administrator too, or it can't see those keys. No cards at all? Start with `--diagnostics` and check that "key events" goes up as you type.
 - **Linux:** X11 sessions only. On Wayland, nKeys shows a notice and can only see XWayland apps.
+- **Pause** any time with **Ctrl+Alt+Shift+F12** (Control+Option+Shift+F12 on a Mac) or tray › Pause nKeys, e.g. while typing a password. Tray › Restart keyboard hook helps if cards stop appearing.
 - Keystrokes are never logged, saved or sent anywhere.
 
 ## Layout

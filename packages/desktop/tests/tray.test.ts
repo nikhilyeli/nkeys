@@ -31,6 +31,8 @@ const actions = () => ({
   setAccent: vi.fn(),
   checkCatalog: vi.fn(),
   setCatalogEnabled: vi.fn(),
+  togglePause: vi.fn(),
+  restartHook: vi.fn(),
 });
 type Item = ReturnType<typeof trayMenuTemplate>[number];
 const find = (items: readonly Item[], label: string): Item | undefined => items.find((i) => i.label === label);
@@ -43,6 +45,7 @@ describe('trayMenuTemplate', () => {
       'nKeys — Listening',
       'Labels: Adobe Photoshop',
       'separator',
+      'Pause nKeys',
       'Shortcut pack',
       'Shortcuts…',
       'Appearance…',
@@ -52,6 +55,7 @@ describe('trayMenuTemplate', () => {
       'Show',
       'Theme',
       'separator',
+      'Restart keyboard hook',
       'Quit nKeys',
     ]);
     expect(items[0]?.enabled).toBe(false);
@@ -150,6 +154,17 @@ describe('trayMenuTemplate', () => {
     (find(sub, 'Check weekly')?.click as () => void)();
     expect(a.checkCatalog).toHaveBeenCalledOnce();
     expect(a.setCatalogEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it('Pause is a checkbox showing the hotkey; Restart keyboard hook calls its action (phase 9)', () => {
+    const a = actions();
+    const items = trayMenuTemplate(state({ paused: true }), a);
+    const pause = find(items, 'Pause nKeys');
+    expect(pause).toMatchObject({ type: 'checkbox', checked: true, accelerator: 'Ctrl+Alt+Shift+F12', registerAccelerator: false });
+    (pause?.click as () => void)();
+    (find(items, 'Restart keyboard hook')?.click as () => void)();
+    expect(a.togglePause).toHaveBeenCalledOnce();
+    expect(a.restartHook).toHaveBeenCalledOnce();
   });
 
   it('demo mode has no pack picker', () => {

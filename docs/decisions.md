@@ -2,6 +2,12 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 9 (pause, restart hook) choices
+
+- **Pause** from the tray (checkbox) or with **Ctrl+Alt+Shift+F12** (Control+Option+Shift+F12 on macOS), the D2 hotkey. The hotkey is detected in `LiveSession` from its own record of held modifiers, so it works while paused and is never shown as a shortcut. A short "nKeys paused / resumed" card shows the hotkey for every platform; resuming resets the engine so keys released while paused can't stick. The tray status says "Paused". Pause is per session (not saved): nKeys always starts listening.
+- **Restart keyboard hook** (tray) stops and starts uiohook and resets held keys, for when Windows drops a slow low-level hook (PLAN §10).
+- **Already done earlier:** the display picker and most of the settings window arrived with the Appearance tab (phase 7c); settings persistence with phase 7a. Phase 9 is complete with these two items.
+
 ## 2026-11-30 — Logo, column order, macOS/Linux demo screenshots (user requests)
 
 - **Logo** (`assets/logo.svg`): a dark 3D keycap with a hand-drawn, curved "N" in one blue→violet stroke (the accent colours). The tray icon now draws a simple "N" on its keycap. App icons (.ico/.icns) come from this in phase 10.

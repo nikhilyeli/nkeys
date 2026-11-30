@@ -24,6 +24,8 @@ export interface TrayState {
   readonly accent: Accent;
   /** Online catalog (D10): installed version and last result. Live mode only. */
   readonly catalog?: { readonly enabled: boolean; readonly version: string | undefined; readonly status: string };
+  /** Live mode: shortcuts are not shown while paused (tray or Ctrl+Alt+Shift+F12). */
+  readonly paused?: boolean;
 }
 
 export interface TrayActions {
@@ -40,6 +42,9 @@ export interface TrayActions {
   setTheme(theme: Theme): void;
   setAccent(accent: Accent): void;
   checkCatalog(): void;
+  togglePause(): void;
+  /** Stop and start the keyboard hook (Windows can drop a hook silently). */
+  restartHook(): void;
   setCatalogEnabled(enabled: boolean): void;
   quit(): void;
 }
@@ -104,6 +109,14 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
 
   return [
     ...header,
+    {
+      label: 'Pause nKeys',
+      type: 'checkbox',
+      checked: state.paused === true,
+      accelerator: 'Ctrl+Alt+Shift+F12',
+      registerAccelerator: false,
+      click: () => actions.togglePause(),
+    },
     { label: 'Shortcut pack', submenu: packItems },
     { label: 'Shortcuts…', click: () => actions.openManager() },
     { label: 'Appearance…', click: () => actions.openAppearance() },
@@ -127,6 +140,7 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     showMenu,
     themeMenu,
     { type: 'separator' },
+    { label: 'Restart keyboard hook', click: () => actions.restartHook() },
     quit,
   ];
 }

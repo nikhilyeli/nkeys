@@ -182,6 +182,8 @@ async function runDemo(
           setAccent: (accent) => prefs.update({ overlay: { accent } }),
           checkCatalog: () => {},
           setCatalogEnabled: () => {},
+          togglePause: () => {},
+          restartHook: () => {},
           quit: () => app.quit(),
         },
       );
@@ -242,6 +244,7 @@ async function runLive(
   let status = 'Starting';
   let catalogVersion: string | undefined;
   let catalogStatus = '';
+  let restartHook: () => Promise<void> = async () => {};
 
   const refreshTray = (): void => {
     const s = prefs.current();
@@ -256,6 +259,7 @@ async function runLive(
         theme: s.overlay.theme,
         accent: s.overlay.accent,
         catalog: { enabled: s.catalog.enabled, version: catalogVersion, status: catalogStatus },
+        paused: session.paused,
       },
       {
         choose: (next) => {
@@ -271,6 +275,8 @@ async function runLive(
         setAccent: (accent) => prefs.update({ overlay: { accent } }),
         checkCatalog: () => void checkCatalog(true),
         setCatalogEnabled: (enabled) => prefs.update({ catalog: { enabled } }),
+        togglePause: () => session.setPaused(!session.paused),
+        restartHook: () => void restartHook(),
         quit: () => app.quit(),
       },
     );
@@ -539,6 +545,26 @@ async function runLive(
   }
 
   watcher.start();
+
+  // Phase 9: pause (tray or Ctrl+Alt+Shift+F12) and restarting the hook.
+  const listening = preflight.kind === 'wayland' ? 'Listening (XWayland apps only)' : 'Listening';
+  session.onPauseChange((paused) => {
+    setStatus(paused ? 'Paused' : listening);
+    console.info(paused ? '[pause] paused' : '[pause] resumed');
+  });
+  restartHook = async (): Promise<void> => {
+    hook.stop();
+    session.reset();
+    const again = await hook.start((type, keycode) => session.key(type, keycode));
+    if (again.ok) {
+      setStatus(session.paused ? 'Paused' : listening);
+      console.info('[hook] restarted');
+    } else {
+      setStatus('Keyboard hook failed');
+      console.error(`[hook] restart failed: ${again.error}`);
+      void showGuidance(guidanceFor({ kind: 'start-failed', error: again.error, platform }));
+    }
+  };
   if (diagnostics) {
     let last = '';
     setInterval(() => {

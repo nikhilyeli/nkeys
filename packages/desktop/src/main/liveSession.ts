@@ -1,5 +1,16 @@
 import type { PackStore } from '@nkeys/catalog';
-import { Engine, type BadgeModel, type DisplayMode, type Platform } from '@nkeys/core';
+import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform } from '@nkeys/core';
+
+/** Pause hotkey (D2): Ctrl+Alt+Shift+F12, which is Control+Option+Shift+F12 on a Mac. */
+const PAUSE_KEY = KEYCODES.F12;
+const CTRL = new Set<number>([KEYCODES.Ctrl, KEYCODES.CtrlRight]);
+const ALT = new Set<number>([KEYCODES.Alt, KEYCODES.AltRight]);
+const SHIFT = new Set<number>([KEYCODES.Shift, KEYCODES.ShiftRight]);
+const PAUSE_COLUMNS = {
+  win: ['Ctrl', 'Alt', 'Shift', 'F12'],
+  mac: ['⌃', '⌥', '⇧', 'F12'],
+  linux: ['Ctrl', 'Alt', 'Shift', 'F12'],
+} as const;
 
 export interface LiveSessionOptions {
   readonly platform: Platform;
@@ -25,6 +36,10 @@ export class LiveSession {
   #receivedAny = false;
   #keyEvents = 0;
   #badgesSent = 0;
+  #paused = false;
+  /** Modifier keycodes held, tracked here too so the pause hotkey works while the engine is paused. */
+  readonly #held = new Set<number>();
+  readonly #pauseListeners: ((paused: boolean) => void)[] = [];
 
   constructor(options: LiveSessionOptions) {
     this.#engine = new Engine({ platform: options.platform, displayMode: options.displayMode ?? 'shortcuts' });
@@ -46,14 +61,53 @@ export class LiveSession {
   key(type: 'down' | 'up', keycode: number): void {
     this.#receivedAny = true;
     this.#keyEvents++;
+    if (type === 'down') this.#held.add(keycode);
+    else this.#held.delete(keycode);
+
+    if (type === 'down' && keycode === PAUSE_KEY && this.#holds(CTRL) && this.#holds(ALT) && this.#holds(SHIFT)) {
+      this.setPaused(!this.#paused);
+      return; // the hotkey itself is never shown
+    }
+    if (this.#paused) return;
     for (const badge of this.#engine.handle({ type, keycode, time: this.#now() })) {
       this.#badgesSent++;
       this.#send(badge);
     }
   }
 
+  get paused(): boolean {
+    return this.#paused;
+  }
+
+  /** Pause or resume (tray or hotkey). Shows a short status card; resuming forgets keys held while paused. */
+  setPaused(paused: boolean): void {
+    if (paused === this.#paused) return;
+    this.#paused = paused;
+    if (!paused) this.#engine.reset(this.#now());
+    this.#send({
+      id: 'nkeys-pause',
+      combo: 'nkeys-pause',
+      columns: PAUSE_COLUMNS,
+      action: paused ? 'nKeys paused — press again to resume' : 'nKeys resumed',
+      repeat: 1,
+      held: false,
+      time: this.#now(),
+    });
+    for (const listener of this.#pauseListeners) listener(paused);
+  }
+
+  onPauseChange(listener: (paused: boolean) => void): void {
+    this.#pauseListeners.push(listener);
+  }
+
+  #holds(codes: ReadonlySet<number>): boolean {
+    for (const c of codes) if (this.#held.has(c)) return true;
+    return false;
+  }
+
   /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
   reset(): void {
+    this.#held.clear();
     for (const badge of this.#engine.reset(this.#now())) this.#send(badge);
   }
 
