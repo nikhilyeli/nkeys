@@ -1,0 +1,52 @@
+import type { PackStore } from '@nkeys/catalog';
+import { Engine, type BadgeModel, type Platform } from '@nkeys/core';
+
+export interface LiveSessionOptions {
+  readonly platform: Platform;
+  readonly store: PackStore;
+  /** Pack to label shortcuts with. Phase 6 replaces this with the focused-app detector. */
+  readonly packId: string | null;
+  readonly send: (badge: BadgeModel) => void;
+  /** Monotonic milliseconds; injectable for tests. */
+  readonly now?: () => number;
+}
+
+/**
+ * Glue between the keyboard hook and the engine. Kept free of Electron and native imports so it can be tested;
+ * it never stores or logs which keys were pressed.
+ */
+export class LiveSession {
+  readonly #engine: Engine;
+  readonly #store: PackStore;
+  readonly #send: (badge: BadgeModel) => void;
+  readonly #now: () => number;
+  #receivedAny = false;
+
+  constructor(options: LiveSessionOptions) {
+    this.#engine = new Engine({ platform: options.platform });
+    this.#store = options.store;
+    this.#send = options.send;
+    this.#now = options.now ?? (() => performance.now());
+    this.setPack(options.packId);
+  }
+
+  setPack(packId: string | null): void {
+    this.#engine.setPack(packId === null ? null : (this.#store.active(packId) ?? null));
+  }
+
+  /** Called from the hook's event handler; keep it small (Windows drops slow low-level hooks). */
+  key(type: 'down' | 'up', keycode: number): void {
+    this.#receivedAny = true;
+    for (const badge of this.#engine.handle({ type, keycode, time: this.#now() })) this.#send(badge);
+  }
+
+  /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
+  reset(): void {
+    for (const badge of this.#engine.reset(this.#now())) this.#send(badge);
+  }
+
+  /** True once any key event arrived (used only to diagnose missing permissions). */
+  get receivedAny(): boolean {
+    return this.#receivedAny;
+  }
+}

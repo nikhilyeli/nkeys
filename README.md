@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 3 (overlay window + demo mode)** — the overlay and demo work; the real keyboard hook arrives in phase 4. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 4 (keyboard hook)** — `npm run dev` shows your real shortcuts, labelled with the Photoshop pack until app detection lands in phase 6. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Demo: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size"](docs/screenshots/03-brush-size-repeat.png)
 
@@ -26,13 +26,20 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the Electron app with hot reload |
+| `npm run dev` | Start nKeys with the keyboard hook (Photoshop labels for now) |
 | `npm run demo` | Overlay replays sample Photoshop shortcuts (no keyboard hook needed) |
 | `npm run screenshots` | Run the demo once and save a PNG per scene to `docs/screenshots/` |
 | `npm test` | Unit tests (Vitest) for all packages |
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm run lint` | ESLint, including the "pure package" import rules |
 | `npm run build` | Compile main, preload and renderer into `packages/desktop/out` |
+
+## Permissions and limits
+
+- **macOS:** allow nKeys (or, when running from source, your terminal app) under System Settings › Privacy & Security › **Accessibility**, and on some versions **Input Monitoring**. nKeys asks and starts as soon as access is granted.
+- **Windows:** if the app you record runs as administrator, run nKeys as administrator too, or it can't see those keys.
+- **Linux:** X11 sessions only. On Wayland, nKeys shows a notice and can only see XWayland apps.
+- Keystrokes are never logged, saved or sent anywhere.
 
 ## Layout
 

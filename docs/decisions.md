@@ -2,6 +2,18 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 4 (keyboard hook) choices
+
+- **Pinned pack until phase 6:** live mode labels every shortcut with the Photoshop pack. `--pack=<app id>` picks another bundled pack, `--pack=none` shows keycaps only (e.g. `npm run dev -w @nkeys/desktop -- -- --pack=microsoft.vscode`). Phase 6 replaces this with focused-app detection.
+- **Keycode table check:** `packages/desktop/tests/uiohookKeys.test.ts` compares core's copy with `UiohookKey` at compile time (literal types, works on every CI runner) and at runtime where the native module loads (covers the 11 computed numpad codes). Both pass on Windows.
+- **Hook loads lazily** (`import('uiohook-napi')` inside `start()`), so a missing or broken native binary becomes a guidance dialog, not a startup crash.
+- **Event time** comes from `performance.now()` in the main process rather than uiohook's own timestamp, which differs by OS.
+- **macOS:** if Accessibility isn't granted, nKeys shows guidance (also naming Input Monitoring and, from source, the terminal app), triggers the system prompt, and starts the hook as soon as access appears (checked every 2 s). If `start()` still fails, a second dialog points at Input Monitoring.
+- **Linux Wayland:** a notice explains the limit; with XWayland present nKeys still starts (X11 apps only), without it it stops there.
+- **Silent-hook hint:** if no key event arrives within 30 s, one log line suggests checking permissions. Only "any event yet" is tracked, never which keys.
+- **Resets:** lock, unlock, suspend and resume reset held keys. The hook stops on quit and on Ctrl+C (SIGINT/SIGTERM).
+- **Not yet:** "restart hook" and pause live in the tray (phase 9).
+
 ## 2026-11-30 — Phase 3 (overlay window) choices
 
 - **Overlay is 900 × 280, not ~220.** Three stacked cards need about 270 px; at 220 the oldest card was clipped (seen in the first demo screenshots).
