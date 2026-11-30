@@ -1,0 +1,315 @@
+# nKeys: Build Plan (v2, for review)
+
+30 Nov 2026 · Revises `Photoshop Keystroke Visualizer Build Plan.md` (29 Nov 2026), which stays in this folder unchanged as the original brief.
+
+## 1. What changed from v1
+
+| v1 (Photoshop Keystroke Visualizer) | v2 (nKeys) |
+| --- | --- |
+| Photoshop only | Any app, through **shortcut packs**. Photoshop is the first pack. |
+| One bundled `shortcuts.json` | Layered packs: bundled → online catalog → imported from the app's own files → user edits |
+| Windows + macOS labels side by side | Windows, macOS and Linux labels; the viewer picks which columns show |
+| "No network calls" | One network call only: download the reviewed shortcut catalog. Opt-out. Keystrokes never leave the machine. |
+| Active-app detection "Later" | Needed in v1 to choose the right pack (manual picker as fallback) |
+| Single Electron app folder | npm workspaces: `core`, `catalog`, `importers`, `desktop`, so mobile can reuse the core later |
+| iOS / Android not mentioned | Scoped honestly: desktop capture first; mobile is a companion, not a key logger (see §9) |
+
+Platform priority: **Windows, macOS, Linux (X11)** for v1. Linux Wayland, iOS and Android come after.
+
+## 2. Requirements (from the brief, still binding)
+
+1. Frameless, transparent, always-on-top, click-through overlay at the bottom centre of the screen.
+2. Global key capture with `uiohook-napi`. Show only combos with a modifier (`Ctrl`, `Cmd`, `Alt`, `Shift`) or whitelisted single keys (`Space`, `Tab`, `F`, `[`, `]` — now per pack).
+3. Dark animated keycap badges with CSS transitions, fading after 2 s.
+4. Translated labels: Windows (`Ctrl`/`Alt`) and macOS (`⌘`/`⌥`) side by side, plus Linux when enabled.
+5. Shortcut lookup tables with the action name under the keycaps (`Ctrl+J` → Duplicate Layer, `Ctrl+T` → Free Transform).
+6. **New:** shortcut tables update from (a) the app's own shortcut files and (b) an online catalog, covering Windows, macOS and Linux first, with iOS/Android fields reserved.
+
+## 3. Decisions to review
+
+Defaults are assumed until you change them. Mark a row **Change: …** to override.
+
+| # | Question | Recommended default | Your call |
+| --- | --- | --- | --- |
+| D1 | Shift + letter is ordinary typing. Show it? | Only if the active pack lists it. Shift + F-keys/Tab/arrows always shows. | Open |
+| D2 | Whitelisted single keys also occur while typing. | Suppress during a typing burst (2+ other printable keys within 1 s). Pause hotkey Ctrl+Alt+Shift+F12. | Open |
+| D3 | UI framework for the overlay? | None. Plain TypeScript + CSS. A settings window (later) may use a framework. | Open |
+| D4 | Platforms for v1? | Windows, macOS, Linux X11. Wayland shows a notice. | Open |
+| D5 | Keyboard layouts? | US QWERTY in v1. | Open |
+| D6 | Code signing? | Unsigned local builds in v1; sign before sharing installers. | Open |
+| D7 | Mac Control / Windows key have no twin. | Show on its own side, a dash on the other. | Open |
+| D8 | Where does the online catalog live? | A public GitHub repo (`nkeys-catalog`) published as a versioned JSON bundle on GitHub Releases. No server to run. | Open |
+| D9 | How is catalog data collected? | A CI scraper drafts packs from official vendor docs; a human merges each change. The app never scrapes websites itself. | Open |
+| D10 | Is the catalog fetch on by default? | On, weekly, with a visible toggle and "check now". Bundled packs work fully offline. | Open |
+| D11 | Which apps beyond Photoshop for v1? | Photoshop, Illustrator, VS Code, Blender, Figma (desktop). Others via the catalog. | Open |
+| D12 | Detecting the focused app | Native active-window lookup (see §6.4); tray menu to pin a pack manually. | Open |
+| D13 | Which platform columns show? | Windows + macOS by default (the brief). Linux column optional, hidden when identical to Windows. | Open |
+| D14 | Repo layout | npm workspaces monorepo (§5). | Open |
+
+### Additions beyond the brief
+
+| Addition | Why | For |
+| --- | --- | --- |
+| Tray menu: pause, display picker, pack picker, catalog update, quit | A click-through window can't be clicked | v1 |
+| Repeat counter (`]` ×5), held state for Space | Calm screen during brush resizing and panning | v1 |
+| Demo mode replaying sample shortcuts | Tune visuals without the hook | v1 |
+| "Unknown shortcut" capture list (local only) | Shows which combos lack labels so you can add them | v1 |
+| Modifier + mouse (Alt-click, Alt+scroll) | Common in Photoshop lessons | v1.1 |
+| Settings window (size, position, duration, columns) | Avoid editing JSON | v1.1 |
+| Mobile companion (cheat sheet / remote badge view) | See §9 | Later |
+
+## 4. Architecture
+
+The main process owns the hook and every decision; the renderer only draws `BadgeModel`s. Everything in `packages/core` and `packages/catalog` is pure TypeScript with no Electron or native imports, so it is tested on any OS.
+
+```text
+uiohook-napi ──► keymap ──► tracker ──► classify ──► resolve(pack) ──► translate ──► IPC ──► overlay
+                                             ▲              ▲
+                         active-app detector ┘              └── PackStore (bundled < catalog < imported < user)
+```
+
+- Renderer: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict CSP, labels set with `textContent`.
+- One IPC message: `BadgeModel { id, columns: { win?, mac?, linux? }, action?, app?, repeat, held }`.
+- Keystrokes are never logged, saved or sent. Only combos that pass the classifier reach the renderer. The "unknown shortcut" list stores combos only (no text), locally, and can be cleared.
+
+## 5. Repository layout
+
+```text
+nkeys/
+  CLAUDE.md                 instructions for Claude Code (any machine)
+  README.md
+  docs/PLAN.md              this file
+  docs/decisions.md         settled D-numbers, added as they close
+  package.json              npm workspaces root
+  .nvmrc  .gitattributes  .editorconfig
+  packages/
+    core/                   pure TS: types, keymap, tracker, classify, translate, resolve
+    catalog/                pack schema (zod), validation, merge layers, bundled packs/
+      packs/photoshop.json  vscode.json  blender.json ...
+    importers/              parse app-native files into packs (pure, fixture-tested)
+      photoshop/  vscode/  blender/
+    desktop/                Electron app (electron-vite)
+      src/main/             index, overlayWindow, hook, permissions, tray, settings,
+                            activeApp, catalogUpdater, importWatcher
+      src/preload/
+      src/renderer/
+  tools/
+    scrape/                 CI-only drafts from vendor docs (not shipped in the app)
+  tests/fixtures/           sample .kys, keybindings.json, Summarize HTML, etc.
+```
+
+The catalog repo (`nkeys-catalog`, D8) reuses `packages/catalog` for validation in its CI.
+
+## 6. Shortcut data
+
+### 6.1 Pack format
+
+Neutral keys: `Mod` = Ctrl on Windows/Linux, ⌘ on macOS. A binding may override per platform where vendors differ.
+
+```json
+{
+  "schema": 1,
+  "app": {
+    "id": "adobe.photoshop",
+    "name": "Adobe Photoshop",
+    "match": {
+      "win":   { "exe": ["Photoshop.exe"] },
+      "mac":   { "bundleId": ["com.adobe.Photoshop"] },
+      "linux": { "wmClass": [] }
+    },
+    "versions": ">=25"
+  },
+  "singleKeys": ["Space", "Tab", "F", "BracketLeft", "BracketRight"],
+  "bindings": [
+    { "id": "layer.duplicate", "action": "Duplicate Layer", "keys": "Mod+J" },
+    { "id": "edit.freeTransform", "action": "Free Transform", "keys": "Mod+T" },
+    { "id": "view.hand", "action": "Hand Tool (hold)", "keys": "Space", "hold": true },
+    { "id": "example.platformDiff", "action": "Example", "keys": { "win": "Ctrl+Alt+K", "mac": "Mod+Alt+K", "linux": "Ctrl+Alt+K" } }
+  ],
+  "source": { "kind": "bundled", "url": "https://helpx.adobe.com/...", "checked": "2026-11-29" }
+}
+```
+
+Reserved platform keys: `ios`, `android`, `ipados` (accepted by the schema, unused in v1).
+
+### 6.2 Layers and precedence
+
+Lowest to highest. A later layer replaces a binding with the same `id`, or the same `keys` when there is no `id` match.
+
+1. **Bundled** — shipped in the installer, always available offline.
+2. **Catalog** — downloaded bundle, cached in `userData/catalog/`, used only if its schema version is supported and it validates.
+3. **Imported** — parsed from the app's own shortcut files on this machine (the user's real custom bindings).
+4. **User** — `userData/packs/*.json`, hand edits; never overwritten.
+
+Invalid entries are skipped with a warning in the tray's "Pack status" view; one bad entry never drops a whole pack.
+
+### 6.3 Updating from app sources (importers)
+
+Each importer is a pure function `(fileContents) → Pack` with fixture tests, plus a small main-process watcher that finds the file and re-imports on change.
+
+| App | Source on the machine | Notes / to verify |
+| --- | --- | --- |
+| Photoshop | **Edit › Keyboard Shortcuts › Summarize** exports an HTML table — the most reliable route, user-triggered. Custom sets are `.kys` files in the Photoshop settings folder (`%APPDATA%\Adobe\Adobe Photoshop <ver>\…\Keyboard Shortcuts` / `~/Library/Preferences/Adobe Photoshop <ver> Settings/Keyboard Shortcuts`). | Exact `.kys` format and folder names: **verify on a real install** before writing the parser. Start with the Summarize HTML importer. |
+| Illustrator | Same Summarize/export flow; `.kys` sets | Verify |
+| VS Code | User `keybindings.json` (`%APPDATA%\Code\User\`, `~/Library/Application Support/Code/User/`, `~/.config/Code/User/`); defaults via "Preferences: Open Default Keyboard Shortcuts (JSON)" | JSONC with `when` clauses; ignore `when` in v1 |
+| Blender | Exported keymap `.py` (Preferences › Keymap › Export) | Parse the data literal; don't execute Python |
+| Figma | No local file | Catalog only |
+
+An "Import shortcuts…" tray item lets the user pick any supported file by hand, which also covers unknown install paths.
+
+### 6.4 Updating from online (catalog)
+
+- `nkeys-catalog` repo holds one JSON pack per app per platform-set, plus `index.json` (`{ schema, version, packs: [{ id, sha256, url }] }`).
+- CI on every PR: schema validation, duplicate/conflict checks, link check of `source.url`.
+- `tools/scrape` (run on a schedule in CI) fetches official vendor shortcut pages/PDFs and opens a **draft PR** with diffs. A person reviews and merges. Nothing scraped reaches users unreviewed.
+- The app fetches `index.json` from the latest GitHub Release over HTTPS, checks SHA-256 of each pack, writes atomically, and keeps the previous version for rollback. ETag/If-None-Match to avoid re-downloads. Failure leaves the cache as it was.
+- Later: sign the bundle (minisign/ed25519) and verify the signature in the app.
+
+### 6.5 Active-app detection
+
+| Platform | Approach | Risk |
+| --- | --- | --- |
+| Windows | Foreground window → process exe name | Low |
+| macOS | Frontmost app bundle id (`NSWorkspace`) | May need Screen Recording permission for window titles; bundle id alone usually doesn't — verify |
+| Linux X11 | `_NET_ACTIVE_WINDOW` → `WM_CLASS` | Low |
+| Linux Wayland | Not generally available | Manual pack pin |
+
+Use a maintained native module (e.g. `get-windows`, formerly `active-win`) — **check its current status, licence and Electron compatibility in phase 0** — or a small platform helper. Poll at most every 500 ms, only while the hook is running. No pack matched → show keycaps without action names (or the pinned pack).
+
+## 7. Behaviour spec
+
+### 7.1 Overlay window
+
+- `frame: false`, `transparent: true`, `resizable: false`, `movable: false`, `focusable: false`, `skipTaskbar: true`, `hasShadow: false`, `show: false`.
+- Then `setIgnoreMouseEvents(true)`, `setAlwaysOnTop(true, 'screen-saver')`, `showInactive()`.
+- macOS: `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`; check Dock/app-switcher side effects.
+- Linux: verify transparency needs a compositor; fall back to an opaque bar if not.
+- ~900 × 220, centred in the chosen display's `workArea`, 24 px above the bottom. Reposition on display add/remove/metrics change.
+- Never call `setContentProtection` (it would hide the overlay from recordings).
+
+### 7.2 Which keys show
+
+| Input | Result |
+| --- | --- |
+| Ctrl, Cmd or Alt + any non-modifier key | Show |
+| Shift + F-key, Tab, arrows, other non-printing key | Show |
+| Shift + printable key | Show only if the active pack lists it (D1) |
+| Pack's `singleKeys` alone | Show, unless in a typing burst (D2) |
+| No pack active | Default single keys: `Space`, `Tab`, `F`, `[`, `]` |
+| Modifier alone, any other single key | Ignore |
+| AltGr (right Alt + synthetic left Ctrl on Windows) | Ignore (setting can disable this rule) |
+| Auto-repeat | `[`, `]`, arrows count up; others show once |
+| Same combo again while visible | Refresh card and timer, ×N |
+| Space held (`hold: true`) | Visible until release, then 2 s timer |
+
+Track left/right modifiers separately. Clear held state on lock, unlock, suspend, resume.
+
+### 7.3 Translation
+
+| Neutral | Captured Win | Captured Mac | Captured Linux | Win label | Mac label | Linux label |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Mod` | Ctrl | Command | Ctrl | Ctrl | ⌘ | Ctrl |
+| `Alt` | Alt | Option | Alt | Alt | ⌥ | Alt |
+| `Shift` | Shift | Shift | Shift | Shift | ⇧ | Shift |
+| `MacCtrl` | — | Control | — | – | ⌃ | – |
+| `Super` | Win key | — | Super | ⊞ | – | Super |
+| `Backspace` | Backspace | Delete | Backspace | Backspace | ⌫ | Backspace |
+| `Enter` | Enter | Return | Enter | Enter | ↩ | Enter |
+
+Order: Ctrl, Alt, Shift (Win/Linux); ⌃ ⌥ ⇧ ⌘ (macOS). When a binding has per-platform `keys`, each column shows that platform's own combo rather than a mechanical translation.
+
+### 7.4 Badges
+
+- One card per combo: platform columns side by side with a divider, action name beneath, small app name optional.
+- Enter 140 ms (opacity + slight rise). Hold 2 s after last press, fade 300 ms, remove.
+- Max three cards, newest at the bottom.
+- Near-opaque dark cards, light border; don't rely on backdrop blur.
+- Animate only `transform`/`opacity`; respect `prefers-reduced-motion`.
+
+## 8. Build phases
+
+Commit each phase when its check passes. "You" = needs a person at a real desktop.
+
+| Phase | Build | Done when | Checked by |
+| --- | --- | --- | --- |
+| 0. Scaffold | Workspaces, electron-vite, Vitest, ESLint, pinned versions, `.nvmrc`, CI (lint+test on Win/macOS/Linux) | `npm run dev`, `npm test`, `npm run typecheck`, `npm run build` pass; CI green on all three OSes | Claude Code |
+| 1. Core | `packages/core`, tests first | Every row of §7.2 and §7.3 has a passing test (AltGr, repeats, reset) | Claude Code |
+| 2. Catalog | Pack schema, merge layers, bundled Photoshop pack (+ D11 packs as drafts) | Layer precedence, invalid-entry skipping and per-platform keys tested | Claude Code |
+| 3. Overlay window | Window, positioning, display changes, demo mode | Click-through, no focus steal, bottom-centre on each display | You |
+| 4. Hook + permissions | `uiohook-napi`, macOS Accessibility/Input Monitoring checks, Wayland notice, clean stop | Shortcuts arrive with Photoshop focused; missing permission shows guidance | You |
+| 5. Badges | Cards, transitions, stacking, columns setting | Demo shows hold/fade/stack; labels correct for all columns | Both |
+| 6. Active app + packs | Detector, pack switching, tray pack picker | Switching Photoshop ↔ VS Code changes action names within 1 s | You |
+| 7. Importers | Photoshop Summarize HTML, VS Code, Blender; file watcher; manual import | Fixture tests pass; editing a VS Code binding updates the label without restart | Both |
+| 8. Online catalog | `nkeys-catalog` repo + CI, updater with hash check, rollback, toggle | Offline start works; new release is picked up; corrupt download is rejected | Both |
+| 9. Tray + settings | Pause, display picker, pause hotkey, persisted settings, pack status | Settings survive restart; pause stops all badges | Both |
+| 10. Packaging | electron-builder: NSIS (Win), DMG (mac), AppImage + .deb (Linux); unpack native modules from asar | Installed app runs the hook on a clean user on each OS | You |
+
+Build each installer on its own OS (or in CI runners per OS).
+
+### Manual test pass before release
+
+- [ ] Photoshop windowed, maximised, full screen — Windows and macOS
+- [ ] VS Code and Blender on Linux X11
+- [ ] Two displays with different scaling
+- [ ] Typing in text fields shows nothing beyond the D2 limit
+- [ ] Lock/unlock mid-shortcut leaves no stuck modifier
+- [ ] Screen recording (OBS etc.) contains the overlay
+- [ ] Idle CPU near zero while moving the mouse
+- [ ] Airplane mode: app starts and labels still work
+
+## 9. Mobile (iOS, Android) — scope
+
+Global key capture across other apps is not something nKeys should promise on mobile:
+
+- **iOS / iPadOS:** apps cannot observe key presses made in other apps. No overlay over other apps either.
+- **Android:** an `AccessibilityService` can receive hardware key events, but Google Play restricts accessibility use to accessibility purposes; overlays need `SYSTEM_ALERT_WINDOW`. High policy risk.
+
+Realistic mobile roles, after desktop v1:
+
+1. **Shortcut reference app** using the same catalog (search "Free Transform" → keys for each platform). Reuses `packages/core` + `packages/catalog`.
+2. **Remote badge display:** the desktop app streams `BadgeModel`s over the LAN (opt-in, paired) so a phone/tablet shows them, e.g. for live teaching.
+3. **Mobile app shortcuts in packs:** the schema already reserves `ios`/`android`/`ipados` keys for apps that support hardware keyboards (iPad Photoshop, etc.).
+
+## 10. Risks
+
+| Area | Risk | Response |
+| --- | --- | --- |
+| Recording | Window-only capture omits the overlay | Record the display; test in phase 3 |
+| macOS permissions | Hook needs Accessibility, sometimes Input Monitoring; rebuilds may need re-grant | Check before `start()`, explain, link to Settings, try/catch; document |
+| Hook startup | Known `start()` hang reports in `uiohook-napi` | If seen, review community fork fixes before switching library |
+| Windows elevation | Non-elevated app may miss keys from elevated Photoshop | Run both at same level; README note |
+| Windows hook timeout | Slow handlers get the hook dropped | Tiny handler; "restart hook" in tray |
+| Layouts | Windows maps virtual keys, macOS maps positions | US QWERTY v1 (D5) |
+| Linux Wayland | Global hooks don't work | Detect and notify; X11 only in v1 |
+| Linux transparency | Needs a compositor | Opaque fallback |
+| Catalog accuracy | Scraped docs can be wrong or outdated | Human-reviewed PRs, `source.checked` date, user/imported layers win |
+| Vendor terms | Copying vendor docs wholesale | Store facts (key → action) with a source link, not page text |
+| Importer formats | `.kys` format undocumented | Start with Summarize HTML; fixtures from real installs |
+| Supply chain | Catalog download tampered | HTTPS + SHA-256 now, signature later; data only, never code |
+
+Versions noted on 29 Nov 2026 (re-check in phase 0): `electron` 45.5.0 (Node ≥ 22.12), `uiohook-napi` 1.5.5, `electron-vite` 6.0.0, `electron-builder` 26.18.0, `vitest` 5.1.2. Pin exact versions; commit `package-lock.json`.
+
+## 11. Continuing on another machine with Claude Code
+
+1. Install Git, Node.js 22.12+ (match `.nvmrc`), and Claude Code; run `claude --version`.
+   - Windows: `irm https://claude.ai/install.ps1 | iex` — run the project natively, not in WSL.
+   - macOS/Linux: `curl -fsSL https://claude.ai/install.sh | bash`
+2. Get the repo: push this repo to a private GitHub remote from this machine, then `git clone` on the other one. (Or copy the folder including `.git`.)
+3. `cd nkeys && claude --permission-mode plan`
+4. First prompt:
+
+   ```text
+   Read CLAUDE.md and docs/PLAN.md. Check the pinned versions and the Electron,
+   uiohook-napi and active-window APIs against what installs on this machine.
+   List anything wrong or unclear, then propose steps for phases 0 and 1 only.
+   Do not edit files yet.
+   ```
+
+5. Each later phase:
+
+   ```text
+   Implement phase N from docs/PLAN.md. Run its automated checks, list the manual
+   checks I need to do, update README and docs/decisions.md, and commit. Stop there.
+   ```
+
+Claude Code can verify phases 0–2 and the importer/catalog unit tests on its own. Permissions, click-through, full screen, recordings and installers need you on each OS. Hand off between machines by committing and pushing at the end of every phase; `CLAUDE.md` + `docs/` carry all the context a new session needs.
