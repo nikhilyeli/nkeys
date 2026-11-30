@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #111318;
+  color: #e8eaf0;
+}
+
+#overlay {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.status {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}

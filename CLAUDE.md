@@ -3,11 +3,12 @@
 Cross-platform keystroke visualizer overlay (Electron + `uiohook-napi`) for software tutorials, starting with Photoshop. Shows shortcut keycaps for Windows / macOS / Linux side by side with the action name, using per-app shortcut packs updated from bundled data, an online catalog, and the app's own shortcut files.
 
 Full spec: @docs/PLAN.md
-Settled decisions: docs/decisions.md (create when the first decision closes)
+Settled decisions and findings: docs/decisions.md
 Original brief (history only, do not edit): docs/Photoshop Keystroke Visualizer Build Plan.md
 
 ## Status
-- Planning. No app code yet. Next: review decisions D1–D14 in docs/PLAN.md §3, then phase 0.
+- Phase 0 (scaffold) done on branch phase-0/scaffold. Next: review decisions D1–D14 in docs/PLAN.md §3, then phase 1 (core, tests first).
+- Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download).
 
 ## Rules
 - Build one phase from docs/PLAN.md §8 at a time. Stop after its acceptance check and commit.

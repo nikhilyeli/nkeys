@@ -285,9 +285,10 @@ Realistic mobile roles, after desktop v1:
 | Catalog accuracy | Scraped docs can be wrong or outdated | Human-reviewed PRs, `source.checked` date, user/imported layers win |
 | Vendor terms | Copying vendor docs wholesale | Store facts (key → action) with a source link, not page text |
 | Importer formats | `.kys` format undocumented | Start with Summarize HTML; fixtures from real installs |
+| Electron install | Electron 45 downloads its binary lazily; electron-vite 6 fails if it is missing | `ensure-electron` runs before dev/preview (docs/decisions.md) |
 | Supply chain | Catalog download tampered | HTTPS + SHA-256 now, signature later; data only, never code |
 
-Versions noted on 29 Nov 2026 (re-check in phase 0): `electron` 45.5.0 (Node ≥ 22.12), `uiohook-napi` 1.5.5, `electron-vite` 6.0.0, `electron-builder` 26.18.0, `vitest` 5.1.2. Pin exact versions; commit `package-lock.json`.
+Versions confirmed in phase 0 (30 Nov 2026): `electron` 45.5.0, `electron-vite` 6.0.0, `vite` 8.4.0, `vitest` 5.1.2, `eslint` 10.16.0, `typescript-eslint` 8.74.0, `typescript` **6.0.3** (7.x is not supported by typescript-eslint yet). Still to add: `uiohook-napi` 1.5.5 (phase 4), `electron-builder` 26.18.0 (phase 10). Pin exact versions; commit `package-lock.json`. See docs/decisions.md.
 
 ## 11. Continuing on another machine with Claude Code
 
