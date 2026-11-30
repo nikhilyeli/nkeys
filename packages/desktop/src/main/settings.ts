@@ -12,6 +12,8 @@ export interface Settings {
   readonly overlay: OverlayConfig;
   readonly displayMode: DisplayMode;
   readonly pack: PackChoice;
+  /** Online catalog updates (D10): on by default, weekly. */
+  readonly catalog: { readonly enabled: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -19,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   overlay: DEFAULT_OVERLAY_CONFIG,
   displayMode: 'shortcuts',
   pack: { mode: 'auto' },
+  catalog: { enabled: true },
 };
 
 function sanitizePack(raw: unknown): PackChoice {
@@ -34,6 +37,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     overlay: sanitizeConfig(s['overlay']),
     displayMode: s['displayMode'] === 'all' ? 'all' : 'shortcuts',
     pack: sanitizePack(s['pack']),
+    catalog: { enabled: (s['catalog'] as { enabled?: unknown } | undefined)?.enabled !== false },
   };
 }
 
@@ -50,6 +54,7 @@ export function effectiveSettings(saved: Settings, overrides: SettingsOverrides)
     overlay: overrides.overlay ? { ...saved.overlay, ...overrides.overlay } : saved.overlay,
     displayMode: overrides.displayMode ?? saved.displayMode,
     pack: overrides.pack ?? saved.pack,
+    catalog: saved.catalog,
   };
 }
 

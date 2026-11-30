@@ -150,11 +150,12 @@ export function formatCombo(combo: Combo, notation: ComboNotation): string | und
 export type ComboNotation = 'neutral' | Platform;
 
 export class ComboParseError extends Error {
-  constructor(
-    readonly input: string,
-    reason: string,
-  ) {
+  readonly input: string;
+
+  // Plain field (no constructor parameter property) so Node can run this file with type stripping.
+  constructor(input: string, reason: string) {
     super(`Invalid shortcut "${input}": ${reason}`);
+    this.input = input;
     this.name = 'ComboParseError';
   }
 }

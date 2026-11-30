@@ -2,6 +2,16 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 8: catalog published from this repo (user made it public)
+
+- **No separate nkeys-catalog repo (D8 changed):** the user made `nikhilyeli/nkeys` public, so the catalog is built from this repo's packs (`packages/catalog/packs`) and published by CI to a fixed GitHub release tagged `catalog` (index.json + one file per pack, SHA-256 each). Download address: `https://github.com/nikhilyeli/nkeys/releases/download/catalog/index.json`, no sign-in needed.
+- **Updater on by default (D10):** weekly and on "Check now", with hash checks, atomic writes and the previous version kept; can be turned off.
+- **Website (D24c):** a static, searchable page generated from the packs, deployed with GitHub Pages once Pages is enabled for the repo (a repo setting, done with the user's OK).
+- **Builder** (`npm run catalog:build`, `tools/catalog/build.ts`, run directly by Node's TypeScript support): validates every pack, fails on any issue, duplicate app id or unsafe file name, and writes `dist/catalog/` (index.json with SHA-256 per pack + pack files byte for byte). Core's `ComboParseError` lost a constructor parameter property so Node can strip its types.
+- **Index format** (`packages/catalog/src/release.ts`): schema 1, version, generated, packs [{id, name, file, sha256, bindings, draft}]; downloads are validated with zod (file names `[a-z0-9.-]+.json` only, 64-hex hashes, size limits).
+- **Updater** (`packages/desktop/src/main/catalogUpdater.ts`): ETag (`If-None-Match`), downloads all packs and verifies hash + full validation before writing; writes the release to `userData/catalog/<version>/` and switches with one atomic `state.json` write; keeps the previous version and falls back to it if the current files are damaged; removes older versions; never throws. Checks 15 s after start and every 6 h when a week has passed; tray › Shortcut updates › Check now / Check weekly. Uses Electron `net.fetch` (system proxy). `--catalog-url=https://…` points elsewhere for testing.
+- **CI:** every push validates the catalog and builds the site. `publish.yml` on main publishes the catalog to the `catalog` release (packs first, index last, `--latest=false`) and deploys the site when the repo variable `PAGES_ENABLED` is `true`.
+
 ## 2026-11-30 — Phase 7c (appearance) choices
 
 - **Appearance tab (D25)** in the nKeys window (tray › **Appearance…**, or the tab next to Shortcuts). It also holds Theme, Accent and Show, so the tray submenus are shortcuts to the same settings.

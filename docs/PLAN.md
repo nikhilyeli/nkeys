@@ -38,7 +38,7 @@ Defaults are assumed until you change them. Mark a row **Change: …** to overri
 | D5 | Keyboard layouts? | US QWERTY in v1. | Open |
 | D6 | Code signing? | Unsigned local builds in v1; sign before sharing installers. | Open |
 | D7 | Mac Control / Windows key have no twin. | Show on its own side, a dash on the other. | Open |
-| D8 | Where does the online catalog live? | A public GitHub repo (`nkeys-catalog`) published as a versioned JSON bundle on GitHub Releases. No server to run. | Open |
+| D8 | Where does the online catalog live? | ~~Separate nkeys-catalog repo~~ **This repo (public since 30 Nov):** CI publishes the bundle to the fixed `catalog` release; website on GitHub Pages. | **Decided** (user, 30 Nov) |
 | D9 | How is catalog data collected? | A CI scraper drafts packs from official vendor docs; a human merges each change. The app never scrapes websites itself. | Open |
 | D10 | Is the catalog fetch on by default? | On, weekly, with a visible toggle and "check now". Bundled packs work fully offline. | Open |
 | D11 | Which apps beyond Photoshop for v1? | Photoshop, Illustrator, VS Code, Blender, Figma (desktop). Others via the catalog. | Open |

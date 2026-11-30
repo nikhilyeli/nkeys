@@ -7,3 +7,4 @@ export * from './schema.ts';
 export * from './merge.ts';
 export * from './store.ts';
 export * from './bundled.ts';
+export * from './release.ts';

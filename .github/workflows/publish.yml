@@ -1,0 +1,66 @@
+name: Publish catalog and site
+
+# On every push to main: publish the shortcut catalog (PLAN §6.4, D8) to the fixed `catalog` release, and
+# deploy the shortcut website (D24c) to GitHub Pages once Pages is enabled (repository variable PAGES_ENABLED=true).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build and validate the catalog
+        run: CATALOG_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" npm run catalog:build
+      - name: Publish to the catalog release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog \
+            --title "Shortcut catalog" \
+            --notes "Shortcut packs for the nKeys app (index.json + one file per app, SHA-256 checked by the app). Updated automatically from main." \
+            --latest=false
+          # Packs first, index last: the app never sees an index whose packs aren't uploaded yet.
+          find dist/catalog -name '*.json' ! -name index.json -print0 | xargs -0 gh release upload catalog --clobber
+          gh release upload catalog dist/catalog/index.json --clobber
+
+  site:
+    if: vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run site:build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+      - id: deploy
+        uses: actions/deploy-pages@v4

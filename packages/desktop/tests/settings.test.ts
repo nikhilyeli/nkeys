@@ -14,7 +14,7 @@ const memoryIo = (files = new Map<string, string>()) => ({
 
 describe('settings', () => {
   it('defaults: follow the system theme, shortcuts only, automatic pack', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ version: 1, overlay: DEFAULT_OVERLAY_CONFIG, displayMode: 'shortcuts', pack: { mode: 'auto' } });
+    expect(DEFAULT_SETTINGS).toEqual({ version: 1, overlay: DEFAULT_OVERLAY_CONFIG, displayMode: 'shortcuts', pack: { mode: 'auto' }, catalog: { enabled: true } });
     expect(DEFAULT_SETTINGS.overlay.theme).toBe('auto');
   });
 
@@ -24,7 +24,9 @@ describe('settings', () => {
       overlay: { ...DEFAULT_OVERLAY_CONFIG, theme: 'light' },
       displayMode: 'all',
       pack: { mode: 'pinned', packId: 'figma.figma' },
+      catalog: { enabled: true },
     });
+    expect(sanitizeSettings({ catalog: { enabled: false } }).catalog).toEqual({ enabled: false });
     expect(sanitizeSettings({ displayMode: 'everything', pack: { mode: 'pinned', packId: 5 } })).toEqual(DEFAULT_SETTINGS);
     expect(sanitizeSettings({ pack: { mode: 'pinned', packId: null } }).pack).toEqual({ mode: 'pinned', packId: null });
     expect(sanitizeSettings('junk')).toEqual(DEFAULT_SETTINGS);

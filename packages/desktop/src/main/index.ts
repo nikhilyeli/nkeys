@@ -1,6 +1,7 @@
 import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
 import { Engine, KEYCODES, type DisplayMode, type KeyName, type Platform } from '@nkeys/core';
-import { app, dialog, ipcMain, powerMonitor, screen, shell } from 'electron';
+import { app, dialog, ipcMain, net, powerMonitor, screen, shell } from 'electron';
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +20,7 @@ import {
 import { IPC } from '../shared/ipc';
 import { sanitizeEdit, type EditOutcome, type ManagerLook } from '../shared/managerTypes';
 import { ActiveAppWatcher } from './activeApp';
+import { CatalogUpdater, DEFAULT_CATALOG_URL } from './catalogUpdater';
 import { startDemo } from './demo';
 import { FileWatcher, FolderWatcher, nodeIo } from './fileWatcher';
 import { detectForeground } from './foreground';
@@ -55,6 +57,8 @@ interface Flags {
   readonly diagnostics: boolean;
   /** `--manager-shots=<dir>`: development only, capture the Shortcut Manager window, then quit. */
   readonly managerShots: string | undefined;
+  /** `--catalog-url=https://…/index.json`: download the catalog from somewhere else (testing). */
+  readonly catalogUrl: string;
 }
 
 function parseFlags(argv: readonly string[]): Flags {
@@ -77,13 +81,14 @@ function parseFlags(argv: readonly string[]): Flags {
     },
     diagnostics: argv.includes('--diagnostics'),
     managerShots: value('manager-shots') ? resolve(process.cwd(), value('manager-shots') ?? '') : undefined,
+    catalogUrl: value('catalog-url')?.startsWith('https://') ? (value('catalog-url') ?? DEFAULT_CATALOG_URL) : DEFAULT_CATALOG_URL,
   };
 }
 
 /** Saved settings plus per-session overrides; tray changes are saved and win over overrides. */
 interface Prefs {
   current(): Settings;
-  update(change: { overlay?: Partial<OverlayConfig>; displayMode?: DisplayMode; pack?: PackChoice }): void;
+  update(change: { overlay?: Partial<OverlayConfig>; displayMode?: DisplayMode; pack?: PackChoice; catalog?: { enabled: boolean } }): void;
 }
 
 function createPrefs(saved: Settings, overrides: SettingsOverrides, store: SettingsStore | undefined, apply: (s: Settings) => void): Prefs {
@@ -100,6 +105,7 @@ function createPrefs(saved: Settings, overrides: SettingsOverrides, store: Setti
         overlay: sanitizeConfig({ ...base.overlay, ...change.overlay }),
         ...(change.displayMode ? { displayMode: change.displayMode } : {}),
         ...(change.pack ? { pack: change.pack } : {}),
+        ...(change.catalog ? { catalog: change.catalog } : {}),
       };
       void store?.save(base).catch((e: unknown) => console.warn(`[settings] could not save: ${String(e)}`));
       apply(effectiveSettings(base, over));
@@ -168,6 +174,8 @@ async function runDemo(
           setDisplayMode: () => {},
           setTheme: (theme) => prefs.update({ overlay: { theme } }),
           setAccent: (accent) => prefs.update({ overlay: { accent } }),
+          checkCatalog: () => {},
+          setCatalogEnabled: () => {},
           quit: () => app.quit(),
         },
       );
@@ -208,6 +216,7 @@ async function runLive(
   onApply: (fn: (s: Settings) => void) => void,
   diagnostics = false,
   managerShots?: string,
+  catalogUrl: string = DEFAULT_CATALOG_URL,
 ): Promise<void> {
   const choice = prefs.current().pack;
   if (choice.mode === 'pinned' && choice.packId !== null && !store.get(choice.packId)) {
@@ -225,6 +234,8 @@ async function runLive(
   const tray = new AppTray();
   const packs = trayPacks(store);
   let status = 'Starting';
+  let catalogVersion: string | undefined;
+  let catalogStatus = '';
 
   const refreshTray = (): void => {
     const s = prefs.current();
@@ -238,6 +249,7 @@ async function runLive(
         displayMode: s.displayMode,
         theme: s.overlay.theme,
         accent: s.overlay.accent,
+        catalog: { enabled: s.catalog.enabled, version: catalogVersion, status: catalogStatus },
       },
       {
         choose: (next) => {
@@ -251,6 +263,8 @@ async function runLive(
         setDisplayMode: (displayMode) => prefs.update({ displayMode }),
         setTheme: (theme) => prefs.update({ overlay: { theme } }),
         setAccent: (accent) => prefs.update({ overlay: { accent } }),
+        checkCatalog: () => void checkCatalog(true),
+        setCatalogEnabled: (enabled) => prefs.update({ catalog: { enabled } }),
         quit: () => app.quit(),
       },
     );
@@ -402,6 +416,50 @@ async function runLive(
   applyImports();
   files.setPaths(imports.watchedPaths());
 
+  // Catalog layer (PLAN §6.4): verified downloads from the public release; the only network use.
+  const catalog = new CatalogUpdater({
+    dir: join(app.getPath('userData'), 'catalog'),
+    indexUrl: catalogUrl,
+    io: nodeIo,
+    fetch: (url, init) => net.fetch(url, init),
+    hash: (text) => createHash('sha256').update(text, 'utf8').digest('hex'),
+  });
+  const applyCatalog = async (): Promise<void> => {
+    const cached = await catalog.loadCached();
+    catalogVersion = cached.version;
+    store.setLayer('catalog', cached.packs);
+    session.setPack(selector.current.packId);
+    manager.notifyChanged();
+    refreshTray();
+  };
+  let checking = false;
+  const checkCatalog = async (manual: boolean): Promise<void> => {
+    if (checking) return;
+    checking = true;
+    catalogStatus = 'Checking…';
+    refreshTray();
+    const result = await catalog.check();
+    checking = false;
+    if (result.status === 'updated') {
+      await applyCatalog();
+      catalogStatus = `Updated to ${result.version}`;
+      console.info(`[catalog] updated to ${result.version} (${result.packs} packs)`);
+    } else if (result.status === 'unchanged') {
+      catalogStatus = 'Up to date';
+    } else {
+      catalogStatus = 'Last check failed';
+      console.warn(`[catalog] ${result.message}`);
+      if (manual) void dialog.showMessageBox({ type: 'warning', title: 'Shortcut updates', message: 'Could not check for shortcut updates.', detail: result.message });
+    }
+    refreshTray();
+  };
+  await applyCatalog();
+  const maybeCheck = async (): Promise<void> => {
+    if (prefs.current().catalog.enabled && (await catalog.isDue())) await checkCatalog(false);
+  };
+  setTimeout(() => void maybeCheck(), 15_000);
+  setInterval(() => void maybeCheck(), 6 * 60 * 60 * 1000);
+
   if (managerShots) {
     await mkdir(managerShots, { recursive: true });
     manager.open();
@@ -515,7 +573,7 @@ async function main(): Promise<void> {
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
-  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots);
+  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots, flags.catalogUrl);
 }
 
 if (!app.requestSingleInstanceLock()) {

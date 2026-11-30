@@ -1,10 +1,12 @@
 import { watch, type FSWatcher } from 'node:fs';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
+import type { CatalogIo } from './catalogUpdater';
 import type { UserPackIo } from './userPacks';
 
 /** Real file access for imports. Writes go to a temp file first, then rename, so a crash never leaves half a file. */
-export const nodeIo: UserPackIo = {
+export const nodeIo: UserPackIo & CatalogIo = {
+  removeDir: (dir) => rm(dir, { recursive: true, force: true }),
   readText: (path) => readFile(path, 'utf8').catch(() => undefined),
   async listJson(dir) {
     const names = await readdir(dir).catch(() => [] as string[]);

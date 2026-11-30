@@ -22,6 +22,8 @@ export interface TrayState {
   readonly displayMode: DisplayMode;
   readonly theme: Theme;
   readonly accent: Accent;
+  /** Online catalog (D10): installed version and last result. Live mode only. */
+  readonly catalog?: { readonly enabled: boolean; readonly version: string | undefined; readonly status: string };
 }
 
 export interface TrayActions {
@@ -37,6 +39,8 @@ export interface TrayActions {
   setDisplayMode(mode: DisplayMode): void;
   setTheme(theme: Theme): void;
   setAccent(accent: Accent): void;
+  checkCatalog(): void;
+  setCatalogEnabled(enabled: boolean): void;
   quit(): void;
 }
 
@@ -105,6 +109,21 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     { label: 'Appearance…', click: () => actions.openAppearance() },
     { label: 'Import shortcuts…', click: () => actions.importFile() },
     { label: 'Open shortcuts folder', click: () => actions.openFolder() },
+    {
+      label: 'Shortcut updates',
+      submenu: [
+        { label: `Catalog: ${state.catalog?.version ?? 'not downloaded yet'}`, enabled: false },
+        ...(state.catalog?.status ? [{ label: state.catalog.status, enabled: false }] : []),
+        { type: 'separator' },
+        { label: 'Check now', click: () => actions.checkCatalog() },
+        {
+          label: 'Check weekly',
+          type: 'checkbox',
+          checked: state.catalog?.enabled ?? true,
+          click: () => actions.setCatalogEnabled(!(state.catalog?.enabled ?? true)),
+        },
+      ],
+    },
     showMenu,
     themeMenu,
     { type: 'separator' },

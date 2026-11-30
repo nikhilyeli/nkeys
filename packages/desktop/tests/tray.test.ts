@@ -29,6 +29,8 @@ const actions = () => ({
   setDisplayMode: vi.fn(),
   setTheme: vi.fn(),
   setAccent: vi.fn(),
+  checkCatalog: vi.fn(),
+  setCatalogEnabled: vi.fn(),
 });
 type Item = ReturnType<typeof trayMenuTemplate>[number];
 const find = (items: readonly Item[], label: string): Item | undefined => items.find((i) => i.label === label);
@@ -46,6 +48,7 @@ describe('trayMenuTemplate', () => {
       'Appearance…',
       'Import shortcuts…',
       'Open shortcuts folder',
+      'Shortcut updates',
       'Show',
       'Theme',
       'separator',
@@ -135,6 +138,18 @@ describe('trayMenuTemplate', () => {
     (find(theme, 'Rose')?.click as () => void)();
     expect(a.setTheme).toHaveBeenCalledWith('dark');
     expect(a.setAccent).toHaveBeenCalledWith('rose');
+  });
+
+  it('Shortcut updates shows the catalog version and offers check now and weekly checks (D10)', () => {
+    const a = actions();
+    const items = trayMenuTemplate(state({ catalog: { enabled: true, version: '2026.11.30', status: 'Up to date' } }), a);
+    const sub = (find(items, 'Shortcut updates')?.submenu ?? []) as Item[];
+    expect(sub.map((i) => i.label ?? i.type)).toEqual(['Catalog: 2026.11.30', 'Up to date', 'separator', 'Check now', 'Check weekly']);
+    expect(find(sub, 'Check weekly')?.checked).toBe(true);
+    (find(sub, 'Check now')?.click as () => void)();
+    (find(sub, 'Check weekly')?.click as () => void)();
+    expect(a.checkCatalog).toHaveBeenCalledOnce();
+    expect(a.setCatalogEnabled).toHaveBeenCalledWith(false);
   });
 
   it('demo mode has no pack picker', () => {

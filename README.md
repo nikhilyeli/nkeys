@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 7c (appearance)** — place the overlay anywhere, change its size, transparency, font colour and style; browse and edit shortcuts in the Shortcut Manager. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 8 (online catalog)** — shortcuts update from the published catalog; a searchable shortcut website is generated from the same packs. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Dark theme: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size", shown as one keycap row](docs/screenshots/dark/03-brush-size-repeat.png)
 
@@ -32,6 +32,8 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 | --- | --- |
 | `npm run dev` | Start nKeys with the keyboard hook; labels follow the focused app |
 | `npm run demo` | Overlay replays sample Photoshop shortcuts (no keyboard hook needed) |
+| `npm run catalog:build` | Validate all packs and build the catalog bundle in `dist/catalog` (index.json + packs, SHA-256 each) |
+| `npm run site:build` | Build the searchable shortcut website in `dist/site/index.html` |
 | `npm run screenshots` | Run the demo once per theme and save a PNG per scene to `docs/screenshots/dark` and `light` |
 | `npm test` | Unit tests (Vitest) for all packages |
 | `npm run typecheck` | TypeScript checks for every workspace |
@@ -73,6 +75,10 @@ nKeys reads apps' own shortcut files so your custom keys get the right labels, a
 - **VS Code:** `keybindings.json` is picked up automatically.
 - **Blender:** Preferences › Keymap › Export, then tray › **Import shortcuts…** and pick the `.py` file. nKeys only reads the data in it; it never runs it.
 - **Photoshop:** Edit › Keyboard Shortcuts › Summarize — import support is coming next.
+
+## Shortcut updates
+
+nKeys downloads the shortcut catalog from this repo's [`catalog` release](https://github.com/nikhilyeli/nkeys/releases/tag/catalog) about once a week (tray › **Shortcut updates** › Check now / Check weekly). Every file is checked against its SHA-256 and validated before use; a failed download changes nothing, and the previous version is kept. This is the only thing nKeys does on the network; your keystrokes never leave your computer.
 
 ## Permissions and limits
 
