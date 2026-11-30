@@ -42,3 +42,29 @@ describe('pickDisplay', () => {
     expect(pickDisplay([primary, second], undefined, primary)).toBe(primary);
   });
 });
+
+describe('overlayBounds — placement presets, offsets and size (D25)', () => {
+  const wa = { x: 0, y: 0, width: 1920, height: 1040 };
+  const at = (placement: Parameters<typeof overlayBounds>[1]) => overlayBounds(wa, placement);
+
+  it('anchors to each preset with a 24 px edge margin', () => {
+    expect(at({ position: 'top-left' })).toMatchObject({ x: 24, y: 24 });
+    expect(at({ position: 'top-center' })).toMatchObject({ x: 510, y: 24 });
+    expect(at({ position: 'top-right' })).toMatchObject({ x: 1920 - 900 - 24, y: 24 });
+    expect(at({ position: 'bottom-left' })).toMatchObject({ x: 24, y: 1040 - 280 - 24 });
+    expect(at({ position: 'bottom-center' })).toEqual(overlayBounds(wa));
+    expect(at({ position: 'bottom-right' })).toMatchObject({ x: 996, y: 736 });
+  });
+
+  it('applies offsets and keeps the window on the display', () => {
+    expect(at({ position: 'bottom-center', offsetX: 100, offsetY: -50 })).toMatchObject({ x: 610, y: 686 });
+    expect(at({ position: 'top-left', offsetX: -500, offsetY: -500 })).toMatchObject({ x: 0, y: 0 });
+    expect(at({ position: 'bottom-right', offsetX: 500, offsetY: 500 })).toMatchObject({ x: 1020, y: 760 });
+  });
+
+  it('scales the window with the size setting, within the work area', () => {
+    expect(at({ scale: 1.5 })).toMatchObject({ width: 1350, height: 420 });
+    expect(at({ scale: 0.75 })).toMatchObject({ width: 675, height: 210 });
+    expect(overlayBounds({ x: 0, y: 0, width: 1280, height: 400 }, { scale: 1.75 })).toMatchObject({ width: 1248, height: 400 });
+  });
+});

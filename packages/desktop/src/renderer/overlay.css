@@ -19,7 +19,10 @@
   --accent: #5aa9ff;
   --on-accent: #08111d;
   --card-bg: rgb(var(--card-rgb) / var(--card-alpha));
-  font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  --font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  --font-weight: 600;
+  --font-style: normal;
+  font-family: var(--font-family);
 }
 
 @media (prefers-color-scheme: light) {
@@ -174,12 +177,12 @@ body.backdrop {
   border: 1px solid var(--cap-border);
   border-bottom: 3px solid var(--cap-edge);
   color: var(--cap-text);
-  font: 600 16px/1.2 system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  font: var(--font-style) var(--font-weight) 16px/1.2 var(--font-family), 'Segoe UI Symbol', 'Apple Symbols', sans-serif;
   text-align: center;
 }
 
 .col-mac .cap {
-  font-family: -apple-system, 'SF Pro Text', 'Segoe UI Symbol', system-ui, sans-serif;
+  font-family: var(--font-family), -apple-system, 'Segoe UI Symbol', 'Apple Symbols', sans-serif;
 }
 
 .plus,
@@ -257,4 +260,36 @@ body.backdrop {
   font: 500 18px/1.3 ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   color: var(--cap-text);
   border-bottom: 2px solid var(--accent);
+}
+
+/* ── Appearance (D25) ─────────────────────────────────────────────────────── */
+
+.cap {
+  color: var(--custom-text, var(--cap-text));
+}
+
+.action {
+  color: var(--custom-text, var(--action));
+  font-style: var(--font-style);
+}
+
+.typed {
+  color: var(--custom-text, var(--cap-text));
+}
+
+/* Anchored to the top: newest card nearest the top edge, entering downwards. */
+:root[data-position^='top'] #stack {
+  flex-direction: column-reverse;
+}
+
+:root[data-position^='top'] .card:not(.in):not(.leaving) {
+  transform: translateY(-8px);
+}
+
+:root[data-position$='left'] #stack {
+  align-items: flex-start;
+}
+
+:root[data-position$='right'] #stack {
+  align-items: flex-end;
 }

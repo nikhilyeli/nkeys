@@ -55,6 +55,7 @@ Defaults are assumed until you change them. Mark a row **Change: …** to overri
 | D22 | Show every key press? | Configurable display mode: **Shortcuts only (default)** or All keys (typing and single letters too; shortcuts still get action labels). Toggle in tray and settings. | **Decided** (user, 30 Nov) |
 | D23 | Manage shortcuts? | A Shortcut Manager window: per app, view and search every binding with its Windows and macOS keys side by side, edit keys per platform (every letter, digit and named key), add/remove bindings; edits go to the user layer and apply live. | **Decided** (user, 30 Nov) |
 | D24 | Shortcut directory? | All three: (a) an **in-app library** to browse and search every app's shortcuts by app and category; (b) a **folder of pack files** (`userData/packs/<app>.json`, opened from the tray, watched for edits, easy to back up and share); (c) an **online website** generated from the catalog (phase 8), searchable. | **Decided** (user, 30 Nov) |
+| D25 | Appearance? | Appearance tab: placement presets (top/bottom × left/centre/right), display, X/Y nudge; size 75–175%; card opacity 30–100%; font colour (theme or custom); font style (System, Rounded, Monospace, Serif or an installed font), weight, italic; live sample cards; reset. Brings D18 and part of D19 forward. | **Decided** (user, 30 Nov) |
 
 ### Additions beyond the brief
 
@@ -263,6 +264,7 @@ Commit each phase when its check passes. "You" = needs a person at a real deskto
 | 7. Importers | Photoshop Summarize HTML, VS Code, Blender; file watcher; manual import | Fixture tests pass; editing a VS Code binding updates the label without restart | Both |
 | 7a. Themes and key display | Light/Dark/Auto (system default) and colour themes; single keycap row when platforms match (D13); all-keys mode, default off (D22); tray toggles until the settings window | Theme follows the OS live; `]` shows one row, Ctrl+J shows two labelled columns; all-keys shows typing only when on | Both |
 | 7b. Shortcut Manager and directory | Manager window (per app, Windows/macOS side by side, search, edit keys per platform, add/remove), in-app library, user pack folder (`userData/packs`, watched), "Open shortcuts folder" in tray (D23, D24a–b) | Editing a key in the manager or in the pack folder changes the overlay label live; search finds by action, key or app | Both |
+| 7c. Appearance | Appearance tab in the nKeys window and tray (D25): placement, display, size, transparency, font colour and style; settings saved | Each control changes the overlay live and survives a restart; cards stack away from their anchored edge | Both |
 | 8. Online catalog + website | `nkeys-catalog` repo + CI, updater with hash check, rollback, toggle; static searchable shortcut website from the catalog on GitHub Pages (D24c) | Offline start works; new release is picked up; corrupt download is rejected; website lists and searches every pack | Both |
 | 9. Tray + settings | Pause, display picker, pause hotkey, persisted settings, pack status; settings window with themes, layouts, position presets, stacking and icon packs (D15–D19, D21) | Settings survive restart; pause stops all badges; each theme/layout/position looks right in demo screenshots | Both |
 | 9b. Mouse modifiers | Alt/Option+drag, Alt+click, Alt+scroll, Shift+click via uiohook mouse events; pack bindings for mouse actions (D20) | "Alt + Drag" shows on Blend If sliders; plain clicks never show | Both |
@@ -270,7 +272,7 @@ Commit each phase when its check passes. "You" = needs a person at a real deskto
 
 Build each installer on its own OS (or in CI runners per OS).
 
-**Build order** (user, 30 Nov): 0–6 done → 7 (finish Photoshop import) → 7a (themes, key display) → 7b (Shortcut Manager, directory) → 8 (catalog + website) → 9 → 9b → 10.
+**Build order** (user, 30 Nov): 0–6 done → 7 (finish Photoshop import) → 7a (themes, key display) → 7b (Shortcut Manager, directory) → 7c (appearance, user request) → 8 (catalog + website) → 9 → 9b → 10.
 
 ### Manual test pass before release
 

@@ -2,7 +2,8 @@ import { PLATFORMS, type Platform } from '@nkeys/core';
 import { comboTextFromEvent } from '../shared/keyCapture';
 import { searchApps } from '../shared/managerSearch';
 import type { BindingEdit, ManagerApp, ManagerBinding } from '../shared/managerTypes';
-import { PLATFORM_TITLE, renderAppList, renderRows, validateKeys } from './managerView';
+import { initAppearance } from './appearance';
+import { renderAppList, renderRows, validateKeys } from './managerView';
 
 /** Shortcut Manager and library (D23, D24a): browse, search and edit every app's shortcuts. */
 
@@ -195,7 +196,7 @@ els.search.addEventListener('input', render);
 els.folder.addEventListener('click', () => void api.openFolder());
 
 window.addEventListener('keydown', (event) => {
-  if (recording) return;
+  if (recording || activeTab !== 'shortcuts') return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
     event.preventDefault();
     els.search.focus();
@@ -205,11 +206,33 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
+// ── Tabs: Shortcuts | Appearance ─────────────────────────────────────────────
+
+const appearance = initAppearance(api);
+let activeTab: 'shortcuts' | 'appearance' = 'shortcuts';
+
+function showTab(tab: string): void {
+  activeTab = tab === 'appearance' ? 'appearance' : 'shortcuts';
+  const shortcuts = activeTab === 'shortcuts';
+  $<HTMLElement>('tab-shortcuts').hidden = !shortcuts;
+  $<HTMLElement>('tab-appearance').hidden = shortcuts;
+  $<HTMLElement>('tab-btn-shortcuts').setAttribute('aria-selected', String(shortcuts));
+  $<HTMLElement>('tab-btn-appearance').setAttribute('aria-selected', String(!shortcuts));
+  els.search.hidden = !shortcuts;
+  els.folder.hidden = !shortcuts;
+  document.title = shortcuts ? 'nKeys — Shortcuts' : 'nKeys — Appearance';
+  if (!shortcuts) void appearance.refresh();
+}
+$<HTMLButtonElement>('tab-btn-shortcuts').addEventListener('click', () => showTab('shortcuts'));
+$<HTMLButtonElement>('tab-btn-appearance').addEventListener('click', () => showTab('appearance'));
+api.onTab(showTab);
+showTab(location.hash.slice(1));
+
 api.onChanged(() => {
   void applyLook();
   void reload();
+  if (activeTab === 'appearance') void appearance.refresh();
 });
 
-document.title = `nKeys — Shortcuts (${PLATFORM_TITLE[api.platform === 'darwin' ? 'mac' : api.platform === 'win32' ? 'win' : 'linux']})`;
 void applyLook();
 void reload();

@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 7b (Shortcut Manager)** — browse, search and edit every app's Windows/macOS/Linux shortcuts; your changes live in a shortcuts folder. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 7c (appearance)** — place the overlay anywhere, change its size, transparency, font colour and style; browse and edit shortcuts in the Shortcut Manager. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Dark theme: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size", shown as one keycap row](docs/screenshots/dark/03-brush-size-repeat.png)
 
@@ -59,6 +59,12 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 Tray › **Shortcuts…** opens a window listing every app's shortcuts with Windows, macOS and Linux keys side by side. Search by action, keys or app (Ctrl+F); click a shortcut to change its name or keys (type them or press **Record**), add new ones, remove or reset them. Changes apply to the overlay at once and are saved in your shortcuts folder (tray › **Open shortcuts folder**), one JSON file per app, which you can also edit, back up or share.
 
 ![Shortcut Manager: Adobe Photoshop shortcuts with the edit panel open](docs/screenshots/manager/manager-edit.png)
+
+## Appearance
+
+Tray › **Appearance…** (or the Appearance tab in the nKeys window): place the overlay at the top or bottom, left, centre or right, on any display, and nudge it; set its size (75–175%) and card transparency; pick a font colour and font style (System, Rounded, Monospace, Serif or any installed font), weight and italic; plus theme, accent and what to show. Changes apply live, with sample cards, and are saved.
+
+![Appearance tab](docs/screenshots/manager/manager-appearance.png)
 
 ## Your own shortcuts
 

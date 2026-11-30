@@ -151,3 +151,22 @@ describe('appearanceStyle', () => {
     expect(appearanceStyle({ ...DEFAULT_OVERLAY_CONFIG, fontFamily: 'custom', customFont: '' }).vars['--font-family']).toMatch(/^system-ui/);
   });
 });
+
+describe('sanitizeOverlayPatch (changes from the settings window)', () => {
+  it('keeps only known settings, each validated', async () => {
+    const { sanitizeOverlayPatch } = await import('../src/shared/config.ts');
+    expect(sanitizeOverlayPatch({ position: 'top-right', scale: 9, textColor: '#ABCDEF', nope: 1, __proto__: { x: 1 } })).toEqual({
+      position: 'top-right',
+      scale: 1.75,
+      textColor: '#abcdef',
+    });
+    expect(sanitizeOverlayPatch({ fontFamily: 'comic' })).toEqual({ fontFamily: 'system' });
+    expect(sanitizeOverlayPatch('junk')).toEqual({});
+    expect(sanitizeOverlayPatch({ displayId: null })).toEqual({ displayId: null });
+  });
+
+  it('lists the appearance settings that "Reset appearance" restores', async () => {
+    const { APPEARANCE_KEYS } = await import('../src/shared/config.ts');
+    expect(APPEARANCE_KEYS).toEqual(['position', 'offsetX', 'offsetY', 'displayId', 'scale', 'opacity', 'textColor', 'fontFamily', 'customFont', 'fontWeight', 'italic']);
+  });
+});

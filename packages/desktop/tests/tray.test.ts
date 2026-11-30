@@ -24,6 +24,7 @@ const actions = () => ({
   quit: vi.fn(),
   importFile: vi.fn(),
   openManager: vi.fn(),
+  openAppearance: vi.fn(),
   openFolder: vi.fn(),
   setDisplayMode: vi.fn(),
   setTheme: vi.fn(),
@@ -42,6 +43,7 @@ describe('trayMenuTemplate', () => {
       'separator',
       'Shortcut pack',
       'Shortcuts…',
+      'Appearance…',
       'Import shortcuts…',
       'Open shortcuts folder',
       'Show',
@@ -87,6 +89,7 @@ describe('trayMenuTemplate', () => {
     click(find(sub, 'Automatic (focused app)'));
     click(find(items, 'Import shortcuts…'));
     click(find(items, 'Shortcuts…'));
+    click(find(items, 'Appearance…'));
     click(find(items, 'Open shortcuts folder'));
     click(find(items, 'Quit nKeys'));
     expect(a.choose.mock.calls).toEqual([
@@ -96,6 +99,7 @@ describe('trayMenuTemplate', () => {
     ]);
     expect(a.importFile).toHaveBeenCalledOnce();
     expect(a.openManager).toHaveBeenCalledOnce();
+    expect(a.openAppearance).toHaveBeenCalledOnce();
     expect(a.openFolder).toHaveBeenCalledOnce();
     expect(a.quit).toHaveBeenCalledOnce();
   });

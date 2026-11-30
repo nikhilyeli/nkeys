@@ -11,12 +11,16 @@
   </head>
   <body>
     <header class="top">
-      <h1>Shortcuts</h1>
+      <h1>nKeys</h1>
+      <div class="tabs" role="tablist" aria-label="Sections">
+        <button id="tab-btn-shortcuts" type="button" role="tab" aria-selected="true" aria-controls="tab-shortcuts">Shortcuts</button>
+        <button id="tab-btn-appearance" type="button" role="tab" aria-selected="false" aria-controls="tab-appearance">Appearance</button>
+      </div>
       <input id="search" type="search" placeholder="Search actions, keys or apps   (Ctrl+F)" aria-label="Search shortcuts" autocomplete="off" />
       <button id="folder" type="button">Open shortcuts folder</button>
     </header>
 
-    <div class="layout">
+    <div class="layout" id="tab-shortcuts" role="tabpanel" aria-labelledby="tab-btn-shortcuts">
       <nav id="apps" aria-label="Apps"></nav>
 
       <main>
@@ -91,6 +95,91 @@
         <p class="hint muted">Saved to your shortcuts folder; the overlay updates right away. Record a key, or type it, e.g. <code>Ctrl+Shift+K</code>, <code>Cmd+Option+K</code>.</p>
       </aside>
     </div>
+
+    <section id="tab-appearance" class="appearance" role="tabpanel" aria-labelledby="tab-btn-appearance" hidden>
+      <div class="appearance-grid">
+        <fieldset>
+          <legend>Placement</legend>
+          <div class="positions" id="positions" role="radiogroup" aria-label="Position on screen">
+            <button type="button" data-position="top-left" aria-label="Top left"></button>
+            <button type="button" data-position="top-center" aria-label="Top centre"></button>
+            <button type="button" data-position="top-right" aria-label="Top right"></button>
+            <button type="button" data-position="bottom-left" aria-label="Bottom left"></button>
+            <button type="button" data-position="bottom-center" aria-label="Bottom centre"></button>
+            <button type="button" data-position="bottom-right" aria-label="Bottom right"></button>
+          </div>
+          <label class="field"><span>Display</span><select id="a-display"></select></label>
+          <label class="field"><span>Nudge left / right <output id="o-offsetX"></output></span><input id="a-offsetX" type="range" min="-300" max="300" step="4" /></label>
+          <label class="field"><span>Nudge up / down <output id="o-offsetY"></output></span><input id="a-offsetY" type="range" min="-300" max="300" step="4" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Size and transparency</legend>
+          <label class="field"><span>Size <output id="o-scale"></output></span><input id="a-scale" type="range" min="75" max="175" step="5" /></label>
+          <label class="field"><span>Card opacity <output id="o-opacity"></output></span><input id="a-opacity" type="range" min="30" max="100" step="2" /></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Font</legend>
+          <label class="field"><span>Font style</span>
+            <select id="a-fontFamily">
+              <option value="system">System</option>
+              <option value="rounded">Rounded</option>
+              <option value="mono">Monospace</option>
+              <option value="serif">Serif</option>
+              <option value="custom">Installed font…</option>
+            </select>
+          </label>
+          <label class="field" id="custom-font-field"><span>Font name</span><input id="a-customFont" type="text" maxlength="60" placeholder="e.g. Roboto, Inter, Poppins" /></label>
+          <label class="field"><span>Weight</span>
+            <select id="a-fontWeight">
+              <option value="400">Regular</option>
+              <option value="500">Medium</option>
+              <option value="600">Semibold</option>
+              <option value="700">Bold</option>
+              <option value="800">Extra bold</option>
+            </select>
+          </label>
+          <label class="check"><input id="a-italic" type="checkbox" /> Italic</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Colours</legend>
+          <div class="field"><span class="label">Theme</span>
+            <div class="segmented" id="a-theme" role="radiogroup" aria-label="Theme">
+              <button type="button" data-theme="auto">Match system</button>
+              <button type="button" data-theme="light">Light</button>
+              <button type="button" data-theme="dark">Dark</button>
+            </div>
+          </div>
+          <div class="field"><span class="label">Accent</span>
+            <div class="swatches" id="a-accent" role="radiogroup" aria-label="Accent colour">
+              <button type="button" data-accent="blue" aria-label="Blue"></button>
+              <button type="button" data-accent="violet" aria-label="Violet"></button>
+              <button type="button" data-accent="green" aria-label="Green"></button>
+              <button type="button" data-accent="amber" aria-label="Amber"></button>
+              <button type="button" data-accent="rose" aria-label="Rose"></button>
+              <button type="button" data-accent="graphite" aria-label="Graphite"></button>
+            </div>
+          </div>
+          <label class="check"><input id="a-customText" type="checkbox" /> Custom font colour</label>
+          <input id="a-textColor" type="color" aria-label="Font colour" />
+        </fieldset>
+
+        <fieldset>
+          <legend>What to show</legend>
+          <div class="segmented" id="a-displayMode" role="radiogroup" aria-label="What to show">
+            <button type="button" data-mode="shortcuts">Shortcuts only</button>
+            <button type="button" data-mode="all">Every key press</button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="actions appearance-actions">
+        <button id="a-sample" type="button" class="primary">Show sample cards</button>
+        <button id="a-reset" type="button">Reset appearance</button>
+        <span class="muted">Changes apply to the overlay right away and are saved.</span>
+      </div>
+    </section>
 
     <script type="module" src="./manager.ts"></script>
   </body>

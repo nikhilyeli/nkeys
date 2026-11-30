@@ -3,11 +3,11 @@ import { BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
 import type { OverlayConfig } from '../shared/config';
 import { IPC } from '../shared/ipc';
-import { overlayBounds, pickDisplay } from './geometry';
+import { overlayBounds, pickDisplay, type Placement } from './geometry';
 
 export interface OverlayOptions {
-  /** Display id from settings; falls back to the primary display (tray picker comes in phase 9). */
-  readonly preferredDisplayId?: number;
+  /** Placement and display from the appearance settings (D25). */
+  readonly config?: OverlayConfig;
   /** Query string passed to the renderer, e.g. `backdrop=1` for screenshots. */
   readonly rendererQuery?: Record<string, string>;
 }
@@ -20,10 +20,11 @@ export class Overlay {
   readonly window: BrowserWindow;
   readonly ready: Promise<void>;
   #preferredDisplayId: number | undefined;
+  #placement: Partial<Placement> = {};
   readonly #reposition = (): void => this.reposition();
 
   constructor(options: OverlayOptions = {}) {
-    this.#preferredDisplayId = options.preferredDisplayId;
+    if (options.config) this.#setPlacement(options.config);
     this.window = new BrowserWindow({
       ...this.#bounds(),
       frame: false,
@@ -89,9 +90,17 @@ export class Overlay {
     }
   }
 
-  setPreferredDisplay(id: number | undefined): void {
-    this.#preferredDisplayId = id;
+  /** Move and resize to the configured position, offsets, size and display (D25). */
+  applyPlacement(config: OverlayConfig): void {
+    this.#setPlacement(config);
     this.reposition();
+    // Size: zoom the page so every card, keycap and gap scales together inside the resized window.
+    if (!this.window.isDestroyed()) this.window.webContents.setZoomFactor(config.scale);
+  }
+
+  #setPlacement(config: OverlayConfig): void {
+    this.#preferredDisplayId = config.displayId ?? undefined;
+    this.#placement = { position: config.position, offsetX: config.offsetX, offsetY: config.offsetY, scale: config.scale };
   }
 
   reposition(): void {
@@ -99,7 +108,7 @@ export class Overlay {
     this.window.setBounds(this.#bounds());
   }
 
-  /** Push columns and timings to the renderer (sent once at startup; settings changes in phase 9). */
+  /** Push the overlay config (columns, timings, theme, appearance) to the renderer. */
   sendConfig(config: OverlayConfig): void {
     if (!this.window.isDestroyed()) this.window.webContents.send(IPC.config, config);
   }
@@ -110,7 +119,7 @@ export class Overlay {
 
   #bounds() {
     const display = pickDisplay(screen.getAllDisplays(), this.#preferredDisplayId, screen.getPrimaryDisplay());
-    return overlayBounds(display.workArea);
+    return overlayBounds(display.workArea, this.#placement);
   }
 
   #detach(): void {

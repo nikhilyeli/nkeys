@@ -1,10 +1,21 @@
 import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
-import type { DisplayMode, Platform } from '@nkeys/core';
-import { app, dialog, ipcMain, powerMonitor, shell } from 'electron';
+import { Engine, KEYCODES, type DisplayMode, type KeyName, type Platform } from '@nkeys/core';
+import { app, dialog, ipcMain, powerMonitor, screen, shell } from 'electron';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { ACCENTS, THEMES, parseColumns, type Accent, type OverlayConfig, type Theme } from '../shared/config';
+import {
+  ACCENTS,
+  APPEARANCE_KEYS,
+  DEFAULT_OVERLAY_CONFIG,
+  THEMES,
+  parseColumns,
+  sanitizeConfig,
+  sanitizeOverlayPatch,
+  type Accent,
+  type OverlayConfig,
+  type Theme,
+} from '../shared/config';
 import { IPC } from '../shared/ipc';
 import { sanitizeEdit, type EditOutcome, type ManagerLook } from '../shared/managerTypes';
 import { ActiveAppWatcher } from './activeApp';
@@ -72,7 +83,7 @@ function parseFlags(argv: readonly string[]): Flags {
 /** Saved settings plus per-session overrides; tray changes are saved and win over overrides. */
 interface Prefs {
   current(): Settings;
-  update(change: { theme?: Theme; accent?: Accent; displayMode?: DisplayMode; pack?: PackChoice }): void;
+  update(change: { overlay?: Partial<OverlayConfig>; displayMode?: DisplayMode; pack?: PackChoice }): void;
 }
 
 function createPrefs(saved: Settings, overrides: SettingsOverrides, store: SettingsStore | undefined, apply: (s: Settings) => void): Prefs {
@@ -81,20 +92,12 @@ function createPrefs(saved: Settings, overrides: SettingsOverrides, store: Setti
   return {
     current: () => effectiveSettings(base, over),
     update(change) {
-      const overlay: { -readonly [K in keyof OverlayConfig]?: OverlayConfig[K] } = {};
-      if (change.theme) {
-        overlay.theme = change.theme;
-        over = withoutOverride(over, 'theme');
-      }
-      if (change.accent) {
-        overlay.accent = change.accent;
-        over = withoutOverride(over, 'accent');
-      }
+      for (const key of Object.keys(change.overlay ?? {}) as (keyof OverlayConfig)[]) over = withoutOverride(over, key);
       if (change.displayMode) over = withoutOverride(over, 'displayMode');
       if (change.pack) over = withoutOverride(over, 'pack');
       base = {
         ...base,
-        overlay: { ...base.overlay, ...overlay },
+        overlay: sanitizeConfig({ ...base.overlay, ...change.overlay }),
         ...(change.displayMode ? { displayMode: change.displayMode } : {}),
         ...(change.pack ? { pack: change.pack } : {}),
       };
@@ -102,6 +105,27 @@ function createPrefs(saved: Settings, overrides: SettingsOverrides, store: Setti
       apply(effectiveSettings(base, over));
     },
   };
+}
+
+/** Preview for the Appearance tab: a few Photoshop shortcuts through the real engine, without the keyboard. */
+function showSampleCards(overlay: Overlay, store: PackStore, platform: Platform): void {
+  const engine = new Engine({ platform });
+  engine.setPack(store.active('adobe.photoshop') ?? null);
+  const mod: KeyName = platform === 'mac' ? 'Meta' : 'Ctrl';
+  let t = performance.now();
+  const key = (type: 'down' | 'up', name: KeyName): void => {
+    for (const badge of engine.handle({ type, keycode: KEYCODES[name], time: (t += 40) })) overlay.send(badge);
+  };
+  const chord = (...names: KeyName[]): void => {
+    for (const n of names) key('down', n);
+    for (const n of [...names].reverse()) key('up', n);
+  };
+  chord(mod, 'J');
+  chord(mod, 'T');
+  key('down', 'BracketRight');
+  key('down', 'BracketRight');
+  key('down', 'BracketRight');
+  key('up', 'BracketRight');
 }
 
 function loadStore(): { store: PackStore; bundled: Pack[] } {
@@ -139,10 +163,11 @@ async function runDemo(
           choose: () => {},
           importFile: () => {},
           openManager: () => {},
+          openAppearance: () => {},
           openFolder: () => {},
           setDisplayMode: () => {},
-          setTheme: (theme) => prefs.update({ theme }),
-          setAccent: (accent) => prefs.update({ accent }),
+          setTheme: (theme) => prefs.update({ overlay: { theme } }),
+          setAccent: (accent) => prefs.update({ overlay: { accent } }),
           quit: () => app.quit(),
         },
       );
@@ -221,10 +246,11 @@ async function runLive(
         },
         importFile: () => void pickAndImport(),
         openManager: () => manager.open(),
+        openAppearance: () => manager.open('appearance'),
         openFolder: () => void shell.openPath(userPacks.dir),
         setDisplayMode: (displayMode) => prefs.update({ displayMode }),
-        setTheme: (theme) => prefs.update({ theme }),
-        setAccent: (accent) => prefs.update({ accent }),
+        setTheme: (theme) => prefs.update({ overlay: { theme } }),
+        setAccent: (accent) => prefs.update({ overlay: { accent } }),
         quit: () => app.quit(),
       },
     );
@@ -291,6 +317,37 @@ async function runLive(
     await shell.openPath(userPacks.dir);
   });
 
+  // Appearance settings (D25): read, change (validated), reset, and preview with sample cards.
+  const displays = (): { id: number; label: string }[] => {
+    const primary = screen.getPrimaryDisplay().id;
+    return screen.getAllDisplays().map((d, i) => ({
+      id: d.id,
+      label: `Display ${i + 1} — ${d.size.width}×${d.size.height}${d.id === primary ? ' (primary)' : ''}`,
+    }));
+  };
+  const settingsView = () => ({ overlay: prefs.current().overlay, displayMode: prefs.current().displayMode, displays: displays() });
+  ipcMain.handle(IPC.settingsGet, (event) => {
+    fromManager(event);
+    return settingsView();
+  });
+  ipcMain.handle(IPC.settingsUpdate, (event, patch: unknown) => {
+    fromManager(event);
+    const raw = (typeof patch === 'object' && patch !== null ? patch : {}) as { overlay?: unknown; displayMode?: unknown };
+    const overlayPatch = sanitizeOverlayPatch(raw.overlay);
+    const displayMode = raw.displayMode === 'all' || raw.displayMode === 'shortcuts' ? raw.displayMode : undefined;
+    prefs.update({ overlay: overlayPatch, ...(displayMode ? { displayMode } : {}) });
+    return settingsView();
+  });
+  ipcMain.handle(IPC.settingsReset, (event) => {
+    fromManager(event);
+    prefs.update({ overlay: Object.fromEntries(APPEARANCE_KEYS.map((k) => [k, DEFAULT_OVERLAY_CONFIG[k]])) as Partial<OverlayConfig> });
+    return settingsView();
+  });
+  ipcMain.handle(IPC.settingsSample, (event) => {
+    fromManager(event);
+    showSampleCards(overlay, store, platform);
+  });
+
   // Imported layer: apps' own shortcut files (PLAN §6.3), re-read when they change.
   const imports = new ImportManager({
     dir: join(app.getPath('userData'), 'imported'),
@@ -352,6 +409,7 @@ async function runLive(
       ['manager-all', undefined],
       ['manager-search', "(() => { const s = document.getElementById('search'); s.value = 'undo'; s.dispatchEvent(new Event('input')); })()"],
       ['manager-edit', "(() => { const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input')); document.querySelector('button[data-app=\"adobe.photoshop\"]').click(); document.querySelector('tr[data-app]').click(); })()"],
+      ['manager-appearance', "document.getElementById('tab-btn-appearance').click()"],
     ];
     for (const [name, script] of shots) {
       const png = await manager.capture(script);
@@ -360,6 +418,13 @@ async function runLive(
         console.info(`[screenshot] ${name}`);
       }
     }
+    // A styled overlay, set through the same validated settings path the Appearance tab uses.
+    prefs.update({ overlay: { position: 'top-right', scale: 1.25, fontFamily: 'serif', italic: true, textColor: '#ffd166', opacity: 0.8 } });
+    await new Promise((r) => setTimeout(r, 400));
+    showSampleCards(overlay, store, platform);
+    await new Promise((r) => setTimeout(r, 900));
+    await writeFile(join(managerShots, 'overlay-styled.png'), (await overlay.window.webContents.capturePage()).toPNG());
+    console.info('[screenshot] overlay-styled');
     app.quit();
     return;
   }
@@ -433,7 +498,8 @@ async function main(): Promise<void> {
   const { store, bundled } = loadStore();
 
   // Screenshots use defaults (plus flags) so they don't depend on this machine's saved settings.
-  const settingsStore = flags.screenshotsDir ? undefined : new SettingsStore(nodeIo, join(app.getPath('userData'), 'settings.json'));
+  const settingsStore =
+    flags.screenshotsDir || flags.managerShots ? undefined : new SettingsStore(nodeIo, join(app.getPath('userData'), 'settings.json'));
   const saved = settingsStore ? await settingsStore.load() : DEFAULT_SETTINGS;
 
   const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
@@ -441,9 +507,11 @@ async function main(): Promise<void> {
   const listeners: ((s: Settings) => void)[] = [];
   const prefs = createPrefs(saved, flags.overrides, settingsStore, (s) => {
     overlay.sendConfig(s.overlay);
+    overlay.applyPlacement(s.overlay);
     for (const l of listeners) l(s);
   });
   overlay.sendConfig(prefs.current().overlay);
+  overlay.applyPlacement(prefs.current().overlay);
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));

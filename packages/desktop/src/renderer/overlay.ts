@@ -1,4 +1,4 @@
-import { DEFAULT_OVERLAY_CONFIG, sanitizeConfig, themeAttributes, type OverlayConfig } from '../shared/config';
+import { DEFAULT_OVERLAY_CONFIG, appearanceStyle, sanitizeConfig, themeAttributes, type OverlayConfig } from '../shared/config';
 import { CardStack } from './cards';
 
 const params = new URLSearchParams(location.search);
@@ -12,6 +12,11 @@ function applyTheme(config: OverlayConfig): void {
   else delete root.dataset['theme']; // auto: follow prefers-color-scheme
   root.dataset['accent'] = accent;
   root.style.setProperty('--card-alpha', opacity);
+  // Placement, font and text colour (D25). Size is applied by the main process as page zoom.
+  const look = appearanceStyle(config);
+  root.dataset['position'] = look.position;
+  for (const name of ['--custom-text']) root.style.removeProperty(name);
+  for (const [name, value] of Object.entries(look.vars)) root.style.setProperty(name, value);
 }
 
 const stack = new CardStack(document, document.getElementById('stack') as HTMLElement, DEFAULT_OVERLAY_CONFIG);

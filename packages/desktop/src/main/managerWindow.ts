@@ -9,8 +9,9 @@ import { IPC } from '../shared/ipc';
 export class ManagerWindow {
   #win: BrowserWindow | undefined;
 
-  open(): void {
+  open(tab: 'shortcuts' | 'appearance' = 'shortcuts'): void {
     if (this.#win && !this.#win.isDestroyed()) {
+      this.#win.webContents.send(IPC.managerTab, tab);
       if (this.#win.isMinimized()) this.#win.restore();
       this.#win.show();
       this.#win.focus();
@@ -41,8 +42,13 @@ export class ManagerWindow {
     win.webContents.on('will-navigate', (event) => event.preventDefault());
 
     const devUrl = process.env['ELECTRON_RENDERER_URL'];
-    if (devUrl) void win.loadURL(new URL('manager.html', devUrl.endsWith('/') ? devUrl : `${devUrl}/`).toString());
-    else void win.loadFile(join(__dirname, '../renderer/manager.html'));
+    if (devUrl) {
+      const url = new URL('manager.html', devUrl.endsWith('/') ? devUrl : `${devUrl}/`);
+      url.hash = tab;
+      void win.loadURL(url.toString());
+    } else {
+      void win.loadFile(join(__dirname, '../renderer/manager.html'), { hash: tab });
+    }
     this.#win = win;
   }
 

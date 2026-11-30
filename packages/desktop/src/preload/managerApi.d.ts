@@ -1,4 +1,4 @@
-import type { BindingEdit, EditOutcome, ManagerApp, ManagerLook } from '../shared/managerTypes';
+import type { BindingEdit, EditOutcome, ManagerApp, ManagerLook, SettingsPatch, SettingsView } from '../shared/managerTypes';
 
 export interface NkeysManagerApi {
   readonly platform: string;
@@ -12,6 +12,15 @@ export interface NkeysManagerApi {
   openFolder(): Promise<void>;
   /** Called when shortcuts or the look change (another edit, a file edited by hand, an import). */
   onChanged(callback: () => void): () => void;
+  /** Appearance settings and the connected displays. */
+  settings(): Promise<SettingsView>;
+  /** Change appearance settings; applied to the overlay at once and saved. */
+  updateSettings(patch: SettingsPatch): Promise<SettingsView>;
+  resetAppearance(): Promise<SettingsView>;
+  /** Show a few sample cards on the overlay. */
+  sample(): Promise<void>;
+  /** The tray asked for a tab ('shortcuts' | 'appearance'). */
+  onTab(callback: (tab: string) => void): () => void;
 }
 
 declare global {

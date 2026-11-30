@@ -30,6 +30,8 @@ export interface TrayActions {
   importFile(): void;
   /** Open the Shortcut Manager and library window. */
   openManager(): void;
+  /** Open the Appearance tab (placement, size, transparency, colour, font). */
+  openAppearance(): void;
   /** Open the user's shortcut folder in the file manager. */
   openFolder(): void;
   setDisplayMode(mode: DisplayMode): void;
@@ -100,6 +102,7 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     ...header,
     { label: 'Shortcut pack', submenu: packItems },
     { label: 'Shortcuts…', click: () => actions.openManager() },
+    { label: 'Appearance…', click: () => actions.openAppearance() },
     { label: 'Import shortcuts…', click: () => actions.importFile() },
     { label: 'Open shortcuts folder', click: () => actions.openFolder() },
     showMenu,

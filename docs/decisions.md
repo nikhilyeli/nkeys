@@ -2,6 +2,17 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 7c (appearance) choices
+
+- **Appearance tab (D25)** in the nKeys window (tray › **Appearance…**, or the tab next to Shortcuts). It also holds Theme, Accent and Show, so the tray submenus are shortcuts to the same settings.
+- **Placement:** six presets (top/bottom × left/centre/right) with a 24 px margin, a display picker (primary by default), and X/Y nudge (±300 px in the UI, ±600 accepted). The window is always kept on its display. Cards stack away from the anchored edge: top placements put the newest card at the top.
+- **Size** 75–175%: the window grows by the same factor and the page is zoomed (Electron `setZoomFactor`), so keycaps, text and gaps scale together.
+- **Transparency** is card background opacity, 30–100% (was 50–100%).
+- **Font colour:** the theme's, or a custom colour applied to keycap, action and typed text. **Font style:** System, Rounded, Monospace, Serif, or an installed font by name (letters, digits, spaces and hyphens only, since it is written into CSS); weight Regular–Extra bold; italic.
+- **Validation:** every change from the window goes through `sanitizeOverlayPatch` (known keys only, each clamped or rejected) before it is applied and saved. "Reset appearance" restores only the D25 settings.
+- **Sample cards:** the tab can show Ctrl/⌘+J, Ctrl/⌘+T and `]` ×3 on the overlay through the real engine; changes show them automatically (at most every 1.5 s).
+- **`--manager-shots`** no longer saves settings, and also captures the Appearance tab and a styled overlay.
+
 ## 2026-11-30 — Phase 7b (Shortcut Manager and directory) choices
 
 - **One window for the Manager and the in-app library (D23, D24a):** tray › **Shortcuts…** opens a normal (focusable) window: apps on the left with counts and draft tags, a table of every shortcut with Windows, macOS and Linux keycaps and where it comes from (Built-in, Catalog, Imported, Yours), and search across actions, keys (as typed, e.g. `ctrl+j`, or as keycaps, e.g. `⌘j`) and app names; Ctrl+F focuses search.

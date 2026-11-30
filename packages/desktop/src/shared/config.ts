@@ -160,3 +160,26 @@ export function appearanceStyle(config: OverlayConfig): { position: Position; va
     },
   };
 }
+
+/** Settings the Appearance tab's "Reset appearance" restores to defaults (D25). */
+export const APPEARANCE_KEYS = [
+  'position',
+  'offsetX',
+  'offsetY',
+  'displayId',
+  'scale',
+  'opacity',
+  'textColor',
+  'fontFamily',
+  'customFont',
+  'fontWeight',
+  'italic',
+] as const satisfies readonly (keyof OverlayConfig)[];
+
+/** Validate a partial change arriving from the settings window (untrusted): known keys only, each sanitized. */
+export function sanitizeOverlayPatch(input: unknown): Partial<OverlayConfig> {
+  if (typeof input !== 'object' || input === null) return {};
+  const keys = Object.keys(input).filter((k): k is keyof OverlayConfig => Object.hasOwn(DEFAULT_OVERLAY_CONFIG, k));
+  const clean = sanitizeConfig(input);
+  return Object.fromEntries(keys.map((k) => [k, clean[k]])) as Partial<OverlayConfig>;
+}

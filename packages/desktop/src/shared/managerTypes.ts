@@ -67,6 +67,18 @@ export function sanitizeEdit(input: unknown): BindingEdit | undefined {
   };
 }
 
+/** What the Appearance tab shows and edits (D25). */
+export interface SettingsView {
+  readonly overlay: import('./config').OverlayConfig;
+  readonly displayMode: 'shortcuts' | 'all';
+  readonly displays: readonly { readonly id: number; readonly label: string }[];
+}
+
+export interface SettingsPatch {
+  readonly overlay?: Partial<import('./config').OverlayConfig>;
+  readonly displayMode?: 'shortcuts' | 'all';
+}
+
 /** The overlay's look, so the manager window matches it. */
 export interface ManagerLook {
   readonly theme: 'auto' | 'light' | 'dark';
