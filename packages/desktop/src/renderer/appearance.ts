@@ -25,6 +25,8 @@ export function initAppearance(api: NkeysManagerApi): { refresh(): Promise<void>
     customText: $<HTMLInputElement>('a-customText'),
     textColor: $<HTMLInputElement>('a-textColor'),
     displayMode: $<HTMLElement>('a-displayMode'),
+    mouseRing: $<HTMLElement>('a-mouseRing'),
+    mouseWidget: $<HTMLInputElement>('a-mouseWidget'),
     sample: $<HTMLButtonElement>('a-sample'),
     reset: $<HTMLButtonElement>('a-reset'),
   };
@@ -73,6 +75,8 @@ export function initAppearance(api: NkeysManagerApi): { refresh(): Promise<void>
     el.textColor.disabled = o.textColor === '';
     el.textColor.value = o.textColor || DEFAULT_TEXT;
     press(el.displayMode, 'mode', view.displayMode);
+    press(el.mouseRing, 'ring', o.mouseRing);
+    el.mouseWidget.checked = o.mouseWidget;
   }
 
   async function send(patch: SettingsPatch, showSample = true): Promise<void> {
@@ -126,6 +130,12 @@ export function initAppearance(api: NkeysManagerApi): { refresh(): Promise<void>
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
     if (b?.dataset['mode']) void send({ displayMode: b.dataset['mode'] as 'shortcuts' | 'all' }, false);
   });
+
+  el.mouseRing.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-ring]');
+    if (b?.dataset['ring']) void send({ overlay: { mouseRing: b.dataset['ring'] as OverlayConfig['mouseRing'] } }, false);
+  });
+  el.mouseWidget.addEventListener('change', () => void send({ overlay: { mouseWidget: el.mouseWidget.checked } }, false));
 
   el.sample.addEventListener('click', () => {
     lastSample = Date.now();

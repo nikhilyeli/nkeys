@@ -61,6 +61,8 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | `--theme=auto\|light\|dark` | Theme (default: match the system) |
 | `--accent=blue\|violet\|green\|amber\|rose\|graphite` | Colour preset |
 | `--all-keys` | Show every key press, not just shortcuts |
+| `--mouse-ring=off|clicks|always` | Mouse ring at the pointer (default: while clicking) |
+| `--mouse-widget` | Show the mouse beside the cards |
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
 
@@ -77,6 +79,16 @@ While you hold Ctrl, Alt, ⌘ or the Windows key, one faded **waiting** card sho
 If Sticky Keys is on in the OS (Windows, macOS, GNOME), nKeys follows it: a tapped modifier waits and combines with the next key, tapping it twice locks it until tapped again.
 
 ![Waiting card while Ctrl + Alt + Shift are held](docs/screenshots/dark/14-waiting.png)
+
+## Mouse ring and mouse widget
+
+A ring around the pointer fills on the side of the button you press (left, right, or a dot for middle), ripples on a double-click, shows a chevron for scroll direction, **+** / **−** for zoom (Ctrl + wheel, which is also how Windows sends a trackpad pinch), and a stick pointing the way you drag. It shows in screen recordings and follows the pointer to other displays.
+
+In Appearance › **Mouse**, set the ring to **Off**, **While clicking** (default) or **Always**, and turn on **Mouse beside the cards** for a small mouse next to the cards that mirrors the same things. Pointer positions are never stored.
+
+| Drag | Scroll | Zoom / pinch |
+| --- | --- | --- |
+| ![Ring with a drag stick](docs/screenshots/dark/ring-drag.png) | ![Ring with a scroll chevron](docs/screenshots/dark/ring-scroll.png) | ![Ring showing zoom in](docs/screenshots/dark/ring-zoom.png) |
 
 ## Shortcut Manager
 

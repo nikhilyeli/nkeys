@@ -14,6 +14,7 @@ const MOUSE_RELEASED = 8;
 const MOUSE_MOVED = 9;
 const MOUSE_DRAGGED = 10;
 const MOUSE_WHEEL = 11;
+const WHEEL_HORIZONTAL = 4;
 
 interface RawHookEvent {
   readonly type: number;
@@ -22,6 +23,8 @@ interface RawHookEvent {
   readonly x?: number;
   readonly y?: number;
   readonly rotation?: number;
+  /** Wheel: 3 = vertical, 4 = horizontal (libuiohook WheelDirection). */
+  readonly direction?: number;
 }
 
 interface UiohookLike {
@@ -44,7 +47,11 @@ export function toMouseEvent(e: RawHookEvent): Omit<RawMouseEvent, 'time'> | und
     case MOUSE_DRAGGED:
       return { type: 'move', ...at };
     case MOUSE_WHEEL:
-      return { type: 'wheel', ...(e.rotation !== undefined ? { rotation: e.rotation } : {}) };
+      return {
+        type: 'wheel',
+        ...(e.rotation !== undefined ? { rotation: e.rotation } : {}),
+        ...(e.direction === WHEEL_HORIZONTAL ? { axis: 'horizontal' as const } : {}),
+      };
     default:
       return undefined;
   }

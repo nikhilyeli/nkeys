@@ -15,6 +15,10 @@ export type Position = (typeof POSITIONS)[number];
 export const FONT_FAMILIES = ['system', 'rounded', 'mono', 'serif', 'custom'] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
 
+/** Mouse ring at the pointer (D27): off, only while clicking/scrolling/dragging, or always following. */
+export const MOUSE_RING_MODES = ['off', 'clicks', 'always'] as const;
+export type MouseRingMode = (typeof MOUSE_RING_MODES)[number];
+
 export const FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 export type FontWeight = (typeof FONT_WEIGHTS)[number];
 
@@ -48,6 +52,10 @@ export interface OverlayConfig {
   readonly customFont: string;
   readonly fontWeight: FontWeight;
   readonly italic: boolean;
+  /** Ring around the pointer that flashes on clicks and shows scroll and drag direction (D27). */
+  readonly mouseRing: MouseRingMode;
+  /** Mouse drawing beside the cards that mirrors buttons, scroll and drag (D27). */
+  readonly mouseWidget: boolean;
 }
 
 export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
@@ -70,6 +78,8 @@ export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
   customFont: '',
   fontWeight: 600,
   italic: false,
+  mouseRing: 'clicks',
+  mouseWidget: false,
 };
 
 /** Valid platforms in the given order (the first is the primary column), without repeats. */
@@ -126,6 +136,8 @@ export function sanitizeConfig(input: unknown): OverlayConfig {
     customFont: typeof raw['customFont'] === 'string' && SAFE_FONT.test(raw['customFont']) ? raw['customFont'] : '',
     fontWeight: oneOf(FONT_WEIGHTS, raw['fontWeight'], d.fontWeight),
     italic: typeof raw['italic'] === 'boolean' ? raw['italic'] : d.italic,
+    mouseRing: oneOf(MOUSE_RING_MODES, raw['mouseRing'], d.mouseRing),
+    mouseWidget: typeof raw['mouseWidget'] === 'boolean' ? raw['mouseWidget'] : d.mouseWidget,
   };
 }
 
@@ -174,6 +186,8 @@ export const APPEARANCE_KEYS = [
   'customFont',
   'fontWeight',
   'italic',
+  'mouseRing',
+  'mouseWidget',
 ] as const satisfies readonly (keyof OverlayConfig)[];
 
 /** Validate a partial change arriving from the settings window (untrusted): known keys only, each sanitized. */

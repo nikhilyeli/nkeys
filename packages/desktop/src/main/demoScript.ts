@@ -29,6 +29,8 @@ export interface DemoShot {
   readonly at: number;
   /** File-name-safe scene name, used for screenshots. */
   readonly name: string;
+  /** Which window to capture: the card overlay (default) or the mouse ring's window (D27). */
+  readonly target?: 'overlay' | 'pointer';
 }
 
 export interface DemoScript {
@@ -111,6 +113,22 @@ export function demoScript(platform: Platform): DemoScript {
   key('up', 'Alt', 24_500);
   key('up', mod, 24_550);
 
+  // Mouse ring (D27): plain mouse use, which makes no cards. Positions are in the ring window.
+  const click = (at: number, button: number, x: number, y: number, holdMs = 60): void => {
+    steps.push({ at, mouse: { type: 'down', button, x, y } });
+    steps.push({ at: at + holdMs, mouse: { type: 'up', button, x, y } });
+  };
+  click(25_000, 1, 220, 150);
+  click(25_200, 1, 220, 150); // double-click
+  click(25_900, 2, 220, 150, 400); // right button held
+  steps.push({ at: 26_800, mouse: { type: 'down', button: 1, x: 160, y: 200 } });
+  for (let i = 1; i <= 6; i++) steps.push({ at: 26_800 + i * 60, mouse: { type: 'move', x: 160 + i * 14, y: 200 - i * 9 } });
+  steps.push({ at: 27_400, mouse: { type: 'up', button: 1, x: 244, y: 146 } });
+  for (const at of [27_900, 28_000, 28_100]) steps.push({ at, mouse: { type: 'wheel', rotation: 1, x: 220, y: 150 } });
+  key('down', 'Ctrl', 28_700); // Ctrl + wheel: zoom, and how Windows sends a trackpad pinch
+  for (const at of [28_800, 28_900]) steps.push({ at, mouse: { type: 'wheel', rotation: -1, x: 220, y: 150 } });
+  key('up', 'Ctrl', 29_200);
+
   steps.sort((a, b) => a.at - b.at);
 
   return {
@@ -130,7 +148,12 @@ export function demoScript(platform: Platform): DemoScript {
       { at: 19_600, name: '12-alt-drag' },
       { at: 21_100, name: '13-alt-scroll' },
       { at: 24_100, name: '14-waiting' },
+      { at: 25_250, name: 'ring-double-click', target: 'pointer' },
+      { at: 26_150, name: 'ring-right-button', target: 'pointer' },
+      { at: 27_200, name: 'ring-drag', target: 'pointer' },
+      { at: 28_150, name: 'ring-scroll', target: 'pointer' },
+      { at: 28_950, name: 'ring-zoom', target: 'pointer' },
     ],
-    loopMs: 26_500,
+    loopMs: 30_000,
   };
 }

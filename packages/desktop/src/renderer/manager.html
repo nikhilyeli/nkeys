@@ -173,6 +173,19 @@
             <button type="button" data-mode="all">Every key press</button>
           </div>
         </fieldset>
+
+        <fieldset>
+          <legend>Mouse</legend>
+          <div class="field"><span class="label">Ring at the pointer</span>
+            <div class="segmented" id="a-mouseRing" role="radiogroup" aria-label="Ring at the pointer">
+              <button type="button" data-ring="off">Off</button>
+              <button type="button" data-ring="clicks">While clicking</button>
+              <button type="button" data-ring="always">Always</button>
+            </div>
+          </div>
+          <label class="check"><input id="a-mouseWidget" type="checkbox" /> Mouse beside the cards</label>
+          <p class="muted">The ring flashes on clicks and shows scroll and drag direction; it shows in screen recordings.</p>
+        </fieldset>
       </div>
       <div class="actions appearance-actions">
         <button id="a-sample" type="button" class="primary">Show sample cards</button>

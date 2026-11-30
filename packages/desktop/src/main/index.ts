@@ -1,6 +1,6 @@
 import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
-import { Engine, KEYCODES, type DisplayMode, type KeyName, type Platform } from '@nkeys/core';
-import { app, dialog, ipcMain, net, powerMonitor, screen, shell } from 'electron';
+import { Engine, KEYCODES, type DisplayMode, type KeyName, type Platform, type PointerSignal, type RawMouseEvent } from '@nkeys/core';
+import { app, dialog, ipcMain, net, powerMonitor, screen, shell, type BrowserWindow } from 'electron';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -9,11 +9,13 @@ import {
   ACCENTS,
   APPEARANCE_KEYS,
   DEFAULT_OVERLAY_CONFIG,
+  MOUSE_RING_MODES,
   THEMES,
   parseColumns,
   sanitizeConfig,
   sanitizeOverlayPatch,
   type Accent,
+  type MouseRingMode,
   type OverlayConfig,
   type Theme,
 } from '../shared/config';
@@ -32,6 +34,7 @@ import { buildManagerApps } from './managerModel';
 import { ManagerWindow } from './managerWindow';
 import { Overlay } from './overlayWindow';
 import { PackSelector, type PackChoice } from './packSelector';
+import { PointerWindow, type PointerWindowOptions } from './pointerWindow';
 import { DEFAULT_SETTINGS, SettingsStore, effectiveSettings, withoutOverride, type Settings, type SettingsOverrides } from './settings';
 import { accessibilityTrusted, showGuidance, waitForAccessibility } from './permissions';
 import { guidanceFor, hookPreflight } from './preflight';
@@ -51,7 +54,7 @@ interface Flags {
   readonly screenshotsDir: string | undefined;
   /**
    * Per-session overrides of the saved settings: --pack=<id|none|auto>, --columns=win,mac,linux, --show-app,
-   * --theme=auto|light|dark, --accent=<preset>, --all-keys.
+   * --theme=auto|light|dark, --accent=<preset>, --all-keys, --mouse-ring=off|clicks|always, --mouse-widget.
    */
   readonly overrides: SettingsOverrides;
   /** `--diagnostics`: log event and card counts (never which keys) every 5 s. */
@@ -82,6 +85,8 @@ function parseFlags(argv: readonly string[]): Flags {
         ...(argv.includes('--show-app') ? { showApp: true } : {}),
         ...((THEMES as readonly string[]).includes(value('theme') ?? '') ? { theme: value('theme') as Theme } : {}),
         ...((ACCENTS as readonly string[]).includes(value('accent') ?? '') ? { accent: value('accent') as Accent } : {}),
+        ...((MOUSE_RING_MODES as readonly string[]).includes(value('mouse-ring') ?? '') ? { mouseRing: value('mouse-ring') as MouseRingMode } : {}),
+        ...(argv.includes('--mouse-widget') ? { mouseWidget: true } : {}),
       },
     },
     diagnostics: argv.includes('--diagnostics'),
@@ -90,6 +95,66 @@ function parseFlags(argv: readonly string[]): Flags {
     demoPlatform: (['win', 'mac', 'linux'] as const).find((p) => p === value('demo-platform')),
     backdrop: value('backdrop') === 'mac' || value('backdrop') === 'linux' ? (value('backdrop') ?? '1') : '1',
   };
+}
+
+/**
+ * Mouse ring and widget (D27). The ring window exists only while the ring is on; the widget in the overlay gets
+ * the same signals when it is on.
+ */
+class PointerHost {
+  readonly #overlay: Overlay;
+  readonly #options: PointerWindowOptions;
+  #win: PointerWindow | undefined;
+  #config: OverlayConfig | undefined;
+
+  constructor(overlay: Overlay, options: PointerWindowOptions) {
+    this.#overlay = overlay;
+    this.#options = options;
+  }
+
+  get window(): BrowserWindow | undefined {
+    return this.#win?.window;
+  }
+
+  apply(config: OverlayConfig): void {
+    this.#config = config;
+    if (config.mouseRing === 'off') {
+      this.#win?.destroy();
+      this.#win = undefined;
+      return;
+    }
+    if (this.#win) {
+      this.#win.sendConfig(config);
+      return;
+    }
+    const win = new PointerWindow(this.#options);
+    this.#win = win;
+    void win.ready.then(() => {
+      if (this.#config && this.#win === win) win.sendConfig(this.#config);
+    });
+  }
+
+  /** Resolves once the ring window (if any) has loaded. */
+  async ready(): Promise<void> {
+    await this.#win?.ready;
+  }
+
+  signal(signal: PointerSignal): void {
+    this.#win?.signal(signal);
+    if (this.#config?.mouseWidget) this.#overlay.sendPointer(signal);
+  }
+
+  moved(): void {
+    this.#win?.moved();
+  }
+
+  placeAt(x: number, y: number): void {
+    this.#win?.placeAt(x, y);
+  }
+
+  reset(): void {
+    this.#win?.reset();
+  }
 }
 
 /** Saved settings plus per-session overrides; tray changes are saved and win over overrides. */
@@ -160,6 +225,7 @@ function trayPacks(store: PackStore): TrayPack[] {
 
 async function runDemo(
   overlay: Overlay,
+  pointer: PointerHost,
   store: PackStore,
   platform: Platform,
   shotsDir: string | undefined,
@@ -197,11 +263,15 @@ async function runDemo(
     platform,
     store,
     send: (badge) => overlay.send(badge),
+    pointer: (signal) => pointer.signal(signal),
+    placePointer: (x, y) => pointer.placeAt(x, y),
     loop: !shotsDir,
     ...(shotsDir
       ? {
-          onShot: async (name: string) => {
-            const image = await overlay.window.webContents.capturePage();
+          onShot: async (name: string, target: 'overlay' | 'pointer') => {
+            const win = target === 'pointer' ? pointer.window : overlay.window;
+            if (!win) return;
+            const image = await win.webContents.capturePage();
             const file = join(shotsDir, `${name}.png`);
             await writeFile(file, image.toPNG());
             console.info(`[screenshot] ${file}`);
@@ -218,6 +288,7 @@ async function runDemo(
 
 async function runLive(
   overlay: Overlay,
+  pointer: PointerHost,
   store: PackStore,
   bundled: readonly Pack[],
   platform: Platform,
@@ -238,6 +309,7 @@ async function runLive(
     packId: selector.current.packId,
     send: (b) => overlay.send(b),
     displayMode: prefs.current().displayMode,
+    pointer: (signal) => pointer.signal(signal),
   });
   const hook = new KeyboardHook();
   const tray = new AppTray();
@@ -537,7 +609,11 @@ async function runLive(
     }
   }
 
-  const result = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
+  const onMouse = (event: Omit<RawMouseEvent, 'time'>): void => {
+    session.mouse(event);
+    if (event.type === 'move' && !session.paused) pointer.moved();
+  };
+  const result = await hook.start((type, keycode) => session.key(type, keycode), onMouse);
   if (!result.ok) {
     console.error(`[hook] failed to start: ${result.error}`);
     setStatus('Keyboard hook failed');
@@ -556,13 +632,15 @@ async function runLive(
   // Phase 9: pause (tray or Ctrl+Alt+Shift+F12) and restarting the hook.
   const listening = preflight.kind === 'wayland' ? 'Listening (XWayland apps only)' : 'Listening';
   session.onPauseChange((paused) => {
+    pointer.reset();
     setStatus(paused ? 'Paused' : listening);
     console.info(paused ? '[pause] paused' : '[pause] resumed');
   });
   restartHook = async (): Promise<void> => {
     hook.stop();
     session.reset();
-    const again = await hook.start((type, keycode) => session.key(type, keycode), (event) => session.mouse(event));
+    pointer.reset();
+    const again = await hook.start((type, keycode) => session.key(type, keycode), onMouse);
     if (again.ok) {
       setStatus(session.paused ? 'Paused' : listening);
       console.info('[hook] restarted');
@@ -601,18 +679,25 @@ async function main(): Promise<void> {
 
   const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: flags.backdrop } } : {});
   await overlay.ready;
+  const pointer = new PointerHost(
+    overlay,
+    flags.screenshotsDir ? { fixedBounds: { x: 0, y: 0, width: 440, height: 300 }, rendererQuery: { backdrop: flags.backdrop } } : {},
+  );
   const listeners: ((s: Settings) => void)[] = [];
   const prefs = createPrefs(saved, flags.overrides, settingsStore, (s) => {
     overlay.sendConfig(s.overlay);
     overlay.applyPlacement(s.overlay);
+    pointer.apply(s.overlay);
     for (const l of listeners) l(s);
   });
   overlay.sendConfig(prefs.current().overlay);
   overlay.applyPlacement(prefs.current().overlay);
+  pointer.apply(prefs.current().overlay);
+  await pointer.ready();
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
-  if (flags.demo) await runDemo(overlay, store, flags.demoPlatform ?? platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
-  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots, flags.catalogUrl);
+  if (flags.demo) await runDemo(overlay, pointer, store, flags.demoPlatform ?? platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
+  else await runLive(overlay, pointer, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots, flags.catalogUrl);
 }
 
 if (!app.requestSingleInstanceLock()) {

@@ -3,6 +3,10 @@ export const IPC = {
   // main → overlay
   badge: 'nkeys:badge',
   config: 'nkeys:config',
+  /** main → overlay and pointer window: mouse ring and widget signals (D27). */
+  pointer: 'nkeys:pointer',
+  /** main → pointer window: where the pointer is, relative to the window. */
+  pointerAt: 'nkeys:pointer:at',
   // manager window ↔ main
   managerApps: 'nkeys:manager:apps',
   managerLook: 'nkeys:manager:look',

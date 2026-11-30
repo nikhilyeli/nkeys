@@ -1,0 +1,188 @@
+/* Mouse ring (D27). Everything is centred on .ring's origin, which follows the pointer. */
+#ring-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ring {
+  --r: calc(22px * var(--ring-scale, 1));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+  will-change: transform;
+}
+
+.ring.visible {
+  opacity: 1;
+}
+
+.ring-circle,
+.ring-fill,
+.ring-ripple {
+  position: absolute;
+  left: calc(var(--r) * -1);
+  top: calc(var(--r) * -1);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* A dark outline on both sides keeps the accent ring readable on light and dark footage. */
+.ring-circle {
+  border: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 1.5px rgb(0 0 0 / 45%),
+    inset 0 0 0 1.5px rgb(0 0 0 / 35%);
+}
+
+.ring.always:not(.active) .ring-circle {
+  opacity: 0.45;
+}
+
+.ring-fill {
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 90ms;
+}
+
+.fill-left {
+  clip-path: inset(0 50% 0 0);
+}
+
+.fill-right {
+  clip-path: inset(0 0 0 50%);
+}
+
+.fill-middle {
+  left: calc(var(--r) * -0.35);
+  top: calc(var(--r) * -0.35);
+  width: calc(var(--r) * 0.7);
+  height: calc(var(--r) * 0.7);
+}
+
+.ring.press-left .fill-left,
+.ring.press-right .fill-right {
+  opacity: 0.55;
+}
+
+.ring.press-middle .fill-middle {
+  opacity: 0.9;
+}
+
+.ring-ripple {
+  border: 3px solid var(--accent);
+  animation: ripple 500ms ease-out forwards;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* Scroll chevron outside the ring; the container is rotated to the scroll direction. */
+.ring-scroll,
+.ring-stick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.chevron {
+  position: absolute;
+  left: calc(var(--r) + 6px);
+  top: -7px;
+  width: 11px;
+  height: 11px;
+  border-top: 3.5px solid var(--accent);
+  border-right: 3.5px solid var(--accent);
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 1.5px rgb(0 0 0 / 60%));
+  opacity: 0;
+}
+
+.ring.scrolling .chevron {
+  opacity: 1;
+  animation: nudge 220ms ease-out;
+}
+
+@keyframes nudge {
+  from {
+    translate: -6px 0;
+  }
+}
+
+.ring-zoom {
+  position: absolute;
+  left: calc(var(--r) * 0.6);
+  top: calc(var(--r) * -1.6);
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #08111d;
+  font: 800 16px/20px system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+  opacity: 0;
+}
+
+.ring.zooming .ring-zoom {
+  opacity: 1;
+}
+
+/* Drag "pogo stick": a line out of the ring with a ball, pointing the way the drag moves. */
+.stick-line {
+  position: absolute;
+  left: var(--r);
+  top: -1.5px;
+  width: 24px;
+  height: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 40%);
+}
+
+.stick-ball {
+  position: absolute;
+  left: calc(var(--r) + 22px);
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 45%);
+}
+
+.ring-stick {
+  opacity: 0;
+  transition: transform 80ms linear;
+}
+
+.ring.dragging .ring-stick {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .ring-stick,
+  .ring-fill {
+    transition: none;
+  }
+  .ring-ripple,
+  .ring.scrolling .chevron {
+    animation: none;
+  }
+}

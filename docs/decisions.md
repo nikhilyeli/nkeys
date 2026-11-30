@@ -2,6 +2,24 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 9d (mouse ring and widget) choices
+
+- **Signals, not positions, in core:** `PointerTracker` turns raw mouse events into press, release, double, scroll (up/down/left/right), zoom (in/out) and drag (angle) signals.
+  - Plain mouse use counts here, unlike shortcut cards.
+  - A double-click is a second press of the same button within 400 ms and 8 px.
+  - A drag reports its direction once it has moved 6 px, then again after each further 8 px, so the stick turns with the drag without an update for every pixel.
+- **Pointer position** comes from Electron (`screen.getCursorScreenPoint`, in DIP, so it lines up on scaled displays), not from uiohook's pixels. It is sent at most once per 16 ms, and only while the ring shows. It is never stored or logged.
+- **Ring window:** a separate transparent, click-through, never-focused, always-on-top window covering the display the pointer is on, moving with the pointer to other displays.
+  - It exists only while the ring is on; setting the ring to off destroys it.
+  - Like the overlay, it never uses content protection, so it shows in recordings.
+- **Ring modes:** *Off*, *While clicking* (the default: it appears on a click, scroll or drag and leaves 0.7 s after) and *Always* (a faint ring follows the pointer).
+- **Widget:** a mouse drawing in the overlay window, on the side away from the anchored edge. It lights the pressed button and shows 2× for a double-click, an arrow for scroll and drag direction, and + / − for zoom. It fades 1.5 s after the last activity. Off by default.
+- **Trackpads:**
+  - Two-finger scrolling already arrives as wheel events. Horizontal wheels (libuiohook direction 4) are passed through as `axis: 'horizontal'`; which sign means left still needs checking on a real tilt wheel or trackpad.
+  - Pinch: Windows precision touchpads send pinch as Ctrl + wheel, so Ctrl + wheel shows zoom. This also covers Ctrl + wheel zoom in browsers and editors, and macOS Control + scroll zoom.
+  - uiohook doesn't report macOS trackpad pinch (magnify) at all, so it doesn't show on a Mac.
+- **Demo and screenshots:** ring scenes are captured from a fixed 440 × 300 ring window (`ring-*.png`). The widget is shown in the dark and light card screenshots (`--mouse-widget`). New flags: `--mouse-ring=off|clicks|always` and `--mouse-widget`.
+
 ## 2026-11-30 — Phase 9c (held modifiers, Sticky Keys, mouse counts) choices
 
 - **Manual checks passed on Windows (user, 2026-11-30):** waiting card, Shift typing, drag/scroll without ×N, double-click, Sticky Keys latch and lock, pause clears the waiting card. Phase 9b mouse cards checked in the same pass.

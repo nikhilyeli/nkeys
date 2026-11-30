@@ -1,5 +1,5 @@
 import { loadBundledPacks, PackStore } from '@nkeys/catalog';
-import { KEYCODES, type BadgeModel, type KeyName } from '@nkeys/core';
+import { KEYCODES, type BadgeModel, type KeyName, type PointerSignal } from '@nkeys/core';
 import { describe, expect, it } from 'vitest';
 import { LiveSession } from '../src/main/liveSession.ts';
 
@@ -73,6 +73,38 @@ describe('LiveSession', () => {
     expect(session.receivedAny).toBe(false);
     key('down', 'A', 0);
     expect(session.receivedAny).toBe(true);
+  });
+});
+
+describe('LiveSession — pointer signals (D27)', () => {
+  const pointerSetup = () => {
+    const store = new PackStore();
+    store.setLayer('bundled', loadBundledPacks().packs);
+    const signals: PointerSignal[] = [];
+    const session = new LiveSession({ platform: 'win', store, packId: null, send: () => {}, now: () => 0, pointer: (s) => signals.push(s) });
+    return { session, signals };
+  };
+
+  it('plain clicks and scrolls reach the ring, though they make no cards', () => {
+    const { session, signals } = pointerSetup();
+    session.mouse({ type: 'down', button: 1, x: 0, y: 0 });
+    session.mouse({ type: 'up', button: 1, x: 0, y: 0 });
+    session.mouse({ type: 'wheel', rotation: 1 });
+    expect(signals.map((s) => s.kind)).toEqual(['press', 'release', 'scroll']);
+  });
+
+  it('Ctrl + wheel is zoom (trackpad pinch on Windows)', () => {
+    const { session, signals } = pointerSetup();
+    session.key('down', KEYCODES.Ctrl);
+    session.mouse({ type: 'wheel', rotation: -1 });
+    expect(signals).toEqual([expect.objectContaining({ kind: 'zoom', direction: 'in' })]);
+  });
+
+  it('sends nothing while paused', () => {
+    const { session, signals } = pointerSetup();
+    session.setPaused(true);
+    session.mouse({ type: 'down', button: 1, x: 0, y: 0 });
+    expect(signals).toEqual([]);
   });
 });
 

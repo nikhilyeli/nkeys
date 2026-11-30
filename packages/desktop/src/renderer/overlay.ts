@@ -1,5 +1,6 @@
 import { DEFAULT_OVERLAY_CONFIG, appearanceStyle, sanitizeConfig, themeAttributes, type OverlayConfig } from '../shared/config';
 import { CardStack } from './cards';
+import { MouseWidget } from './mouseWidget';
 
 const params = new URLSearchParams(location.search);
 // Screenshot mode only: a stand-in desktop behind the overlay.
@@ -31,9 +32,13 @@ function applyTheme(config: OverlayConfig): void {
 
 const stack = new CardStack(document, document.getElementById('stack') as HTMLElement, DEFAULT_OVERLAY_CONFIG);
 applyTheme(DEFAULT_OVERLAY_CONFIG);
+const widget = new MouseWidget(document, document.body);
+widget.setEnabled(DEFAULT_OVERLAY_CONFIG.mouseWidget);
 window.nkeys.onConfig((raw) => {
   const config = sanitizeConfig(raw);
   applyTheme(config);
   stack.setConfig(config);
+  widget.setEnabled(config.mouseWidget);
 });
+window.nkeys.onPointer((signal) => widget.signal(signal));
 window.nkeys.onBadge((badge) => stack.show(badge));

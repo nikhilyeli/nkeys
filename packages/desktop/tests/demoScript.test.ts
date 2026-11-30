@@ -48,6 +48,8 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
       'Zoom',
       'Zoom',
       'Stamp Visible',
+      // Ctrl + wheel during the ring's zoom scene (D27): Photoshop's horizontal scroll; Control on a Mac has no label
+      ...Array<string>(2).fill(platform === 'mac' ? '(MacCtrl+Scroll)' : 'Scroll Left / Right'),
     ]);
   });
 
@@ -85,6 +87,11 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
     const drag = badges.filter((b) => b.combo === 'Alt+Drag');
     expect(drag.map((b) => b.held)).toEqual([true, false]);
     expect(badges.filter((b) => b.combo === 'Alt+Scroll').map((b) => b.repeat)).toEqual([1, 1, 1]);
+  });
+
+  it('captures the mouse ring scenes from the ring window (D27)', () => {
+    const ring = demoScript('win').shots.filter((s) => s.target === 'pointer').map((s) => s.name);
+    expect(ring).toEqual(['ring-double-click', 'ring-right-button', 'ring-drag', 'ring-scroll', 'ring-zoom']);
   });
 
   it('uses the same neutral combos on every platform', () => {

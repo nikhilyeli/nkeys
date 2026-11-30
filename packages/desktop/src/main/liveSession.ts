@@ -1,5 +1,5 @@
 import type { PackStore } from '@nkeys/catalog';
-import { Engine, KEYCODES, type BadgeModel, type DisplayMode, type Platform, type RawMouseEvent } from '@nkeys/core';
+import { Engine, KEYCODES, PointerTracker, type BadgeModel, type DisplayMode, type Platform, type PointerSignal, type RawMouseEvent } from '@nkeys/core';
 
 /** Pause hotkey (D2): Ctrl+Alt+Shift+F12, which is Control+Option+Shift+F12 on a Mac. */
 const PAUSE_KEY = KEYCODES.F12;
@@ -22,6 +22,8 @@ export interface LiveSessionOptions {
   readonly now?: () => number;
   /** Shortcuts only (default) or every key press (D22). */
   readonly displayMode?: DisplayMode;
+  /** Mouse ring and widget signals (D27): every click, scroll and drag direction, never positions. */
+  readonly pointer?: (signal: PointerSignal) => void;
 }
 
 /**
@@ -42,12 +44,15 @@ export class LiveSession {
   /** Modifier keycodes held, tracked here too so the pause hotkey works while the engine is paused. */
   readonly #held = new Set<number>();
   readonly #pauseListeners: ((paused: boolean) => void)[] = [];
+  readonly #pointerTracker = new PointerTracker();
+  readonly #pointer: ((signal: PointerSignal) => void) | undefined;
 
   constructor(options: LiveSessionOptions) {
     this.#engine = new Engine({ platform: options.platform, displayMode: options.displayMode ?? 'shortcuts' });
     this.#store = options.store;
     this.#send = options.send;
     this.#now = options.now ?? (() => performance.now());
+    this.#pointer = options.pointer;
     this.setPack(options.packId);
   }
 
@@ -90,6 +95,7 @@ export class LiveSession {
   setPaused(paused: boolean): void {
     if (paused === this.#paused) return;
     this.#paused = paused;
+    this.#pointerTracker.reset();
     // Pausing clears the waiting card the hotkey itself raised; resuming forgets keys held while paused.
     const cleared = this.#engine.reset(this.#now());
     if (paused) for (const badge of cleared) this.#send(badge);
@@ -118,7 +124,12 @@ export class LiveSession {
   mouse(event: Omit<RawMouseEvent, 'time'>): void {
     this.#mouseEvents[event.type]++;
     if (this.#paused) return;
-    for (const badge of this.#engine.handleMouse({ ...event, time: this.#now() })) {
+    const raw = { ...event, time: this.#now() };
+    if (this.#pointer) {
+      // Ctrl + wheel is zoom, and how Windows delivers a trackpad pinch.
+      for (const signal of this.#pointerTracker.handle(raw, { zoom: this.#holds(CTRL) })) this.#pointer(signal);
+    }
+    for (const badge of this.#engine.handleMouse(raw)) {
       this.#badgesSent++;
       this.#mouseCards++;
       this.#send(badge);
@@ -128,6 +139,7 @@ export class LiveSession {
   /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
   reset(): void {
     this.#held.clear();
+    this.#pointerTracker.reset();
     for (const badge of this.#engine.reset(this.#now())) this.#send(badge);
   }
 

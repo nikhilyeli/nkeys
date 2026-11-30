@@ -17,6 +17,8 @@ export interface RawMouseEvent {
   readonly x?: number;
   readonly y?: number;
   readonly rotation?: number;
+  /** Wheel axis; vertical when absent. Trackpads and tilt wheels send horizontal. */
+  readonly axis?: 'vertical' | 'horizontal';
   readonly time: number;
 }
 

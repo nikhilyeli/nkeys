@@ -10,3 +10,4 @@ export * from './translate.ts';
 export * from './classify.ts';
 export * from './resolve.ts';
 export * from './engine.ts';
+export * from './pointer.ts';

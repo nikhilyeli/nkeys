@@ -23,7 +23,14 @@ describe('overlay config', () => {
       customFont: '',
       fontWeight: 600,
       italic: false,
+      mouseRing: 'clicks',
+      mouseWidget: false,
     });
+  });
+
+  it('accepts the mouse ring and widget settings, rejecting unknown ring modes (D27)', () => {
+    expect(sanitizeConfig({ mouseRing: 'always', mouseWidget: true })).toMatchObject({ mouseRing: 'always', mouseWidget: true });
+    expect(sanitizeConfig({ mouseRing: 'sometimes', mouseWidget: 'yes' })).toMatchObject({ mouseRing: 'clicks', mouseWidget: false });
   });
 
   it('accepts placement, size, transparency, text colour and font settings (D25)', () => {
@@ -168,6 +175,6 @@ describe('sanitizeOverlayPatch (changes from the settings window)', () => {
 
   it('lists the appearance settings that "Reset appearance" restores', async () => {
     const { APPEARANCE_KEYS } = await import('../src/shared/config.ts');
-    expect(APPEARANCE_KEYS).toEqual(['position', 'offsetX', 'offsetY', 'displayId', 'scale', 'opacity', 'textColor', 'fontFamily', 'customFont', 'fontWeight', 'italic']);
+    expect(APPEARANCE_KEYS).toEqual(['position', 'offsetX', 'offsetY', 'displayId', 'scale', 'opacity', 'textColor', 'fontFamily', 'customFont', 'fontWeight', 'italic', 'mouseRing', 'mouseWidget']);
   });
 });

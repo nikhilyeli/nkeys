@@ -336,3 +336,92 @@ body.backdrop-linux {
   font: 600 12px/1.6 system-ui, sans-serif;
   letter-spacing: 0.04em;
 }
+
+/* Mouse widget (D27): beside the cards, on the side away from where they are anchored. */
+.mouse-widget {
+  position: fixed;
+  bottom: 12px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 6px 20px var(--shadow);
+  opacity: 0;
+  transition: opacity var(--enter-ms) ease-out;
+}
+
+:root[data-position^='top'] .mouse-widget {
+  top: 12px;
+  bottom: auto;
+}
+
+:root[data-position$='left'] .mouse-widget {
+  left: auto;
+  right: 18px;
+}
+
+.mouse-widget.visible {
+  opacity: 1;
+}
+
+.mouse-widget .mouse {
+  width: 34px;
+  height: 51px;
+}
+
+.mouse-widget .m-body {
+  fill: var(--cap-bg);
+  stroke: var(--cap-border);
+  stroke-width: 2;
+}
+
+.mouse-widget .m-btn {
+  fill: transparent;
+  stroke: var(--cap-border);
+  stroke-width: 1.2;
+  transition: fill 80ms;
+}
+
+.mouse-widget.press-left .m-left,
+.mouse-widget.press-right .m-right,
+.mouse-widget.press-middle .m-middle,
+.mouse-widget.scrolling .m-middle {
+  fill: var(--accent);
+}
+
+.mouse-widget .direction {
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+}
+
+.mouse-widget.show-arrow .direction {
+  opacity: 1;
+}
+
+.mouse-widget .arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mouse-widget .m-badge {
+  display: none;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 13px/20px system-ui, sans-serif;
+  text-align: center;
+}
+
+.mouse-widget.show-badge .m-badge {
+  display: inline-block;
+}

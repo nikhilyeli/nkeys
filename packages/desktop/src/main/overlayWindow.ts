@@ -1,4 +1,4 @@
-import type { BadgeModel } from '@nkeys/core';
+import type { BadgeModel, PointerSignal } from '@nkeys/core';
 import { BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
 import type { OverlayConfig } from '../shared/config';
@@ -111,6 +111,11 @@ export class Overlay {
   /** Push the overlay config (columns, timings, theme, appearance) to the renderer. */
   sendConfig(config: OverlayConfig): void {
     if (!this.window.isDestroyed()) this.window.webContents.send(IPC.config, config);
+  }
+
+  /** Mouse widget signals (D27). */
+  sendPointer(signal: PointerSignal): void {
+    if (!this.window.isDestroyed()) this.window.webContents.send(IPC.pointer, signal);
   }
 
   send(badge: BadgeModel): void {
