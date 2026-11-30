@@ -84,6 +84,10 @@ nKeys reads apps' own shortcut files so your custom keys get the right labels, a
 - **Blender:** Preferences › Keymap › Export, then tray › **Import shortcuts…** and pick the `.py` file. nKeys only reads the data in it; it never runs it.
 - **Photoshop:** Edit › Keyboard Shortcuts › Summarize — import support is coming next.
 
+## Shortcut directory
+
+Browse and search every shortcut in the catalog at **https://nikhilyeli.github.io/nkeys/**.
+
 ## Shortcut updates
 
 nKeys downloads the shortcut catalog from this repo's [`catalog` release](https://github.com/nikhilyeli/nkeys/releases/tag/catalog) about once a week (tray › **Shortcut updates** › Check now / Check weekly). Every file is checked against its SHA-256 and validated before use; a failed download changes nothing, and the previous version is kept. This is the only thing nKeys does on the network; your keystrokes never leave your computer.
