@@ -7,8 +7,8 @@ Settled decisions and findings: docs/decisions.md
 Original brief (history only, do not edit): docs/Photoshop Keystroke Visualizer Build Plan.md
 
 ## Status
-- Phase 0 (scaffold) done on phase-0/scaffold. Phase 1 (core) done on phase-1/core. Phase 2 (catalog) done on phase-2/catalog: pack schema (zod), layer merging, PackStore, bundled Photoshop pack + draft Illustrator/VS Code/Blender/Figma packs. Next: review decisions D1–D14 in docs/PLAN.md §3, then phase 3 (overlay window).
-- Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download, phase 1 interpretations of D2/D7, phase 2 pack-format choices).
+- Phases 0–2 done (branches phase-0/scaffold, phase-1/core, phase-2/catalog). Phase 3 (overlay window + demo mode) built on phase-3/overlay; its manual checks (click-through, no focus steal, bottom-centre on each display) are waiting on the user. Next: phase 4 (keyboard hook + permissions). Decisions D1–D14 in docs/PLAN.md §3 still open (defaults assumed).
+- Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download, phase 1 interpretations of D2/D7, phase 2 pack-format choices, phase 3 overlay size and early badge rendering).
 
 ## Rules
 - Build one phase from docs/PLAN.md §8 at a time. Stop after its acceptance check and commit.
@@ -23,4 +23,4 @@ Original brief (history only, do not edit): docs/Photoshop Keystroke Visualizer 
 - End each phase by committing and pushing so the work can continue on another machine.
 
 ## Commands (create in phase 0, keep current)
-npm run dev | npm test | npm run typecheck | npm run lint | npm run build
+npm run dev | npm run demo | npm run screenshots | npm test | npm run typecheck | npm run lint | npm run build

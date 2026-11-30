@@ -6,13 +6,11 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>nKeys</title>
+    <title>nKeys overlay</title>
     <link rel="stylesheet" href="./overlay.css" />
   </head>
   <body>
-    <main id="overlay" aria-live="polite">
-      <p class="status">nKeys scaffold — <span id="platform"></span></p>
-    </main>
+    <main id="stack" aria-live="polite"></main>
     <script type="module" src="./overlay.ts"></script>
   </body>
 </html>

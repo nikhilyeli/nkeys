@@ -13,6 +13,8 @@
   },
   "scripts": {
     "dev": "npm run dev -w @nkeys/desktop",
+    "demo": "npm run demo -w @nkeys/desktop",
+    "screenshots": "npm run screenshots -w @nkeys/desktop",
     "build": "npm run build -w @nkeys/desktop",
     "test": "vitest run",
     "test:watch": "vitest",

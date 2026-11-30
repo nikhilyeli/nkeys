@@ -1,24 +1,173 @@
 :root {
   color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --enter-ms: 140ms;
+  --fade-ms: 300ms;
+  --card-bg: rgb(18 20 26 / 94%);
+  --card-border: rgb(255 255 255 / 14%);
+  --cap-bg: #2b303b;
+  --cap-edge: #14161b;
+  --cap-text: #f2f4f8;
+  --muted: #8f96a3;
+  --action: #d6dae2;
+  --accent: #5aa9ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
 }
 
 html,
 body {
   margin: 0;
   height: 100%;
-  background: #111318;
-  color: #e8eaf0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  cursor: default;
 }
 
-#overlay {
-  display: grid;
-  place-items: center;
+/* Screenshot mode only: a stand-in desktop behind the overlay. */
+body.backdrop {
+  background: linear-gradient(135deg, #46566b 0%, #2a3240 55%, #1b2029 100%);
+}
+
+#stack {
+  box-sizing: border-box;
   height: 100%;
+  padding: 6px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
 }
 
-.status {
-  margin: 0;
-  font-size: 18px;
-  letter-spacing: 0.02em;
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px 7px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--enter-ms) ease-out,
+    transform var(--enter-ms) ease-out,
+    border-color 150ms;
+}
+
+.card.in {
+  opacity: 1;
+  transform: none;
+}
+
+.card.leaving {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--fade-ms) ease-in,
+    transform var(--fade-ms) ease-in;
+}
+
+.card.held {
+  border-color: var(--accent);
+}
+
+.card.bump .row {
+  animation: bump 160ms ease-out;
+}
+
+@keyframes bump {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.platform {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.caps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cap {
+  min-width: 18px;
+  padding: 3px 9px 4px;
+  border-radius: 6px;
+  background: var(--cap-bg);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-bottom: 3px solid var(--cap-edge);
+  color: var(--cap-text);
+  font: 600 16px/1.2 system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  text-align: center;
+}
+
+.col-mac .cap {
+  font-family: -apple-system, 'SF Pro Text', 'Segoe UI Symbol', system-ui, sans-serif;
+}
+
+.plus,
+.none {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.none {
+  font-size: 16px;
+  padding: 3px 6px;
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  background: var(--card-border);
+}
+
+.action {
+  font-size: 13px;
+  color: var(--action);
+  letter-spacing: 0.01em;
+}
+
+.repeat {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #08111d;
+  font: 700 12px/1.4 system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card.leaving {
+    transition: none;
+    transform: none;
+  }
+  .card.bump .row {
+    animation: none;
+  }
 }

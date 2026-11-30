@@ -186,7 +186,7 @@ Use a maintained native module (e.g. `get-windows`, formerly `active-win`) — *
 - Then `setIgnoreMouseEvents(true)`, `setAlwaysOnTop(true, 'screen-saver')`, `showInactive()`.
 - macOS: `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`; check Dock/app-switcher side effects.
 - Linux: verify transparency needs a compositor; fall back to an opaque bar if not.
-- ~900 × 220, centred in the chosen display's `workArea`, 24 px above the bottom. Reposition on display add/remove/metrics change.
+- 900 × 280 (was ~220; three cards need the room), centred in the chosen display's `workArea`, 24 px above the bottom. Reposition on display add/remove/metrics change.
 - Never call `setContentProtection` (it would hide the overlay from recordings).
 
 ### 7.2 Which keys show

@@ -2,6 +2,15 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 3 (overlay window) choices
+
+- **Overlay is 900 × 280, not ~220.** Three stacked cards need about 270 px; at 220 the oldest card was clipped (seen in the first demo screenshots).
+- **Basic badge cards arrived early.** Demo mode needs something to draw, so phase 3 renders cards with the enter/hold/fade timings, ×N counter, held border and the three-card limit. Phase 5 still owns polish, the columns setting and the remaining badge checks.
+- **Columns:** Windows + macOS by default (D13). Linux appears only when requested (`?columns=win,mac,linux` for now; a setting in phase 9) and is hidden when identical to Windows.
+- **Demo mode** (`npm run demo`) replays a scripted Photoshop session through the real core engine and bundled packs: Ctrl/⌘+J, Ctrl/⌘+T, `]` auto-repeat ×3, Shift+`]`, Space held, Ctrl/⌘+Alt/⌥+G, and an unknown Ctrl/⌘+Q.
+- **Screenshots** (`npm run screenshots`) run the demo once, capture the overlay window at each scene into `docs/screenshots/` on a stand-in desktop gradient (screenshot mode only), then quit. Only the overlay window is captured, never the user's screen.
+- **No tray yet:** quit the dev app with Ctrl+C in its terminal until the tray arrives in phase 9.
+
 ## 2026-11-30 — Phase 2 (catalog) choices
 
 - **Removal entries (new in the schema):** a higher layer can delete a lower one's shortcut with `{ "id": "…", "remove": true }` or `{ "keys": "…", "remove": true }`, e.g. a user hiding a wrong catalog entry.

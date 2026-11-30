@@ -1,46 +1,79 @@
-import { app, BrowserWindow } from 'electron';
-import { join } from 'node:path';
-import { PLATFORMS } from '@nkeys/core';
+import { loadBundledPacks, PackStore } from '@nkeys/catalog';
+import type { Platform } from '@nkeys/core';
+import { app } from 'electron';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { startDemo } from './demo';
+import { Overlay } from './overlayWindow';
 
-// Phase 0 placeholder window. The real frameless, click-through overlay is phase 3 (docs/PLAN.md §7.1).
-function createWindow(): BrowserWindow {
-  const win = new BrowserWindow({
-    width: 900,
-    height: 220,
-    show: false,
-    backgroundColor: '#111318',
-    title: 'nKeys',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
+function currentPlatform(): Platform {
+  if (process.platform === 'win32') return 'win';
+  if (process.platform === 'darwin') return 'mac';
+  return 'linux';
+}
 
-  win.once('ready-to-show', () => win.show());
+interface Flags {
+  readonly demo: boolean;
+  /** Write one PNG per demo scene to this folder, then quit. */
+  readonly screenshotsDir: string | undefined;
+}
 
-  const devUrl = process.env['ELECTRON_RENDERER_URL'];
-  if (!app.isPackaged && devUrl) {
-    void win.loadURL(devUrl);
-  } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'));
+function parseFlags(argv: readonly string[]): Flags {
+  const shots = argv.find((a) => a.startsWith('--screenshots='))?.slice('--screenshots='.length);
+  return {
+    demo: argv.includes('--demo') || shots !== undefined,
+    screenshotsDir: shots ? resolve(process.cwd(), shots) : undefined,
+  };
+}
+
+async function main(): Promise<void> {
+  const flags = parseFlags(process.argv);
+  const platform = currentPlatform();
+
+  const store = new PackStore();
+  const bundled = loadBundledPacks();
+  store.setLayer('bundled', bundled.packs);
+  for (const issue of bundled.issues) console.warn(`[packs] ${issue.app ?? '?'} ${issue.where}: ${issue.message}`);
+
+  const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
+  await overlay.ready;
+  console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
+
+  if (!flags.demo) {
+    console.info('No keyboard hook yet (phase 4). Run `npm run demo` to replay sample shortcuts. Quit with Ctrl+C.');
+    return;
   }
-  return win;
+
+  const shotsDir = flags.screenshotsDir;
+  if (shotsDir) await mkdir(shotsDir, { recursive: true });
+
+  const demo = startDemo({
+    platform,
+    store,
+    send: (badge) => overlay.send(badge),
+    loop: !shotsDir,
+    ...(shotsDir
+      ? {
+          onShot: async (name: string) => {
+            const image = await overlay.window.webContents.capturePage();
+            const file = join(shotsDir, `${name}.png`);
+            await writeFile(file, image.toPNG());
+            console.info(`[screenshot] ${file}`);
+          },
+        }
+      : {}),
+  });
+  console.info(shotsDir ? `Capturing demo screenshots to ${shotsDir}` : 'Demo mode: replaying sample Photoshop shortcuts. Quit with Ctrl+C.');
+
+  if (shotsDir) {
+    await demo.done;
+    app.quit();
+  }
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  void app.whenReady().then(() => {
-    console.info(`nKeys starting (platforms: ${PLATFORMS.join(', ')})`);
-    createWindow();
-    app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
-    });
-  });
-
-  app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
-  });
+  void app.whenReady().then(main);
+  app.on('window-all-closed', () => app.quit());
 }

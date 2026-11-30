@@ -1,0 +1,57 @@
+import { loadBundledPacks, PackStore } from '@nkeys/catalog';
+import { Engine, type BadgeModel, type Platform } from '@nkeys/core';
+import { describe, expect, it } from 'vitest';
+import { DEMO_APP_ID, demoScript } from '../src/main/demoScript.ts';
+
+function play(platform: Platform): BadgeModel[] {
+  const store = new PackStore();
+  store.setLayer('bundled', loadBundledPacks().packs);
+  const engine = new Engine({ platform });
+  engine.setPack(store.active(DEMO_APP_ID) ?? null);
+  return demoScript(platform).steps.flatMap((s) => engine.handle({ ...s.event, time: s.at }));
+}
+
+describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform) => {
+  const badges = play(platform);
+
+  it('shows the scripted Photoshop shortcuts in order', () => {
+    expect(badges.map((b) => b.action ?? `(${b.combo})`)).toEqual([
+      'Duplicate Layer (New Layer via Copy)',
+      'Free Transform',
+      'Increase Brush Size',
+      'Increase Brush Size',
+      'Increase Brush Size',
+      'Increase Brush Hardness',
+      'Hand Tool (hold)',
+      'Hand Tool (hold)',
+      'Create Clipping Mask',
+      '(Mod+Q)',
+    ]);
+  });
+
+  it('counts the brush-size auto-repeat on one card', () => {
+    const brush = badges.filter((b) => b.combo === 'BracketRight');
+    expect(brush.map((b) => b.repeat)).toEqual([1, 2, 3]);
+    expect(new Set(brush.map((b) => b.id)).size).toBe(1);
+  });
+
+  it('holds Space until release', () => {
+    const space = badges.filter((b) => b.combo === 'Space');
+    expect(space.map((b) => b.held)).toEqual([true, false]);
+  });
+
+  it('uses the same neutral combos on every platform', () => {
+    expect(badges[0]).toMatchObject({ combo: 'Mod+J', columns: { win: ['Ctrl', 'J'], mac: ['⌘', 'J'] } });
+  });
+});
+
+describe('demo script', () => {
+  it('names a screenshot for each scene, in time order, within the loop', () => {
+    const { shots, loopMs, steps } = demoScript('win');
+    expect(shots.length).toBeGreaterThanOrEqual(6);
+    const times = shots.map((s) => s.at);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(Math.max(...times, ...steps.map((s) => s.at))).toBeLessThan(loopMs);
+    expect(new Set(shots.map((s) => s.name)).size).toBe(shots.length);
+  });
+});
