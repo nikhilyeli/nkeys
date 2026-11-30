@@ -2,6 +2,10 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Research: shortcut overlays in Photoshop tutorials
+
+Watched parts of a recent PiXimperfect video ("Can I Make GTA Posters without AI?", Nov 2026). Its shortcut cards: an icon tile for the tool on the left, the action name large ("Invert", "Split the Blend If Slider"), and one smaller line with inline platform labels ("Windows Ctrl + I · Mac ⌘ + I"); dark translucent rounded card placed bottom-left beside the webcam bubble; modifier+mouse actions shown ("Windows Alt" for Alt+drag on Blend If). Only dark cards were seen; the cards look edited in, so they may be added in post-production rather than by a live tool. These became proposals D15–D21 in docs/PLAN.md §3 (themes, action-first layout, icon packs, position presets, earlier settings window, mouse modifiers, stacking and app bundle). nKeys takes the ideas, not the look: our own visual design and icons, no copied branding.
+
 ## 2026-11-30 — Phase 6 (active app + packs) choices
 
 - **get-windows 10.0.0 (MIT)** detects the focused app: a prebuilt N-API addon on Windows (downloaded from the project's GitHub Releases by `node-pre-gyp` at install; missing binary means "no window", not a crash), a bundled helper on macOS, `xprop` on Linux X11. Loaded lazily. On macOS it runs with `accessibilityPermission: false, screenRecordingPermission: false`: nKeys needs only the bundle id, never window titles. Packaging (phase 10) must unpack its binaries from asar.
