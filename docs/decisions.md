@@ -2,6 +2,15 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — User decisions: themes, key display, shortcut manager, directory
+
+- **D13 decided:** one keycap row when Windows and macOS (and Linux, if shown) have identical keys; labelled columns only when they differ.
+- **D15 decided:** Light, Dark and Auto themes, Auto (follow the OS) by default, plus colour themes.
+- **D22 decided:** display mode is configurable; shortcuts only by default, "all keys" shows every key press including typing.
+- **D23 decided:** a Shortcut Manager to view, search and edit Windows and macOS shortcuts per app, for every key.
+- **D24 decided:** shortcut directory in three forms: in-app library, folder of pack files, online website.
+- **Order:** finish the Photoshop importer (phase 7), then themes and key display (7a), then the Shortcut Manager and directory (7b), then the catalog and website (8).
+
 ## 2026-11-30 — Phase 7 (importers) choices
 
 - **`keysOnly` bindings (new in the pack format):** importers emit bindings that change only *this platform's* keys of the lower layer's binding with the same id, keeping its action name, flags and other platforms' keys. With no such id they're added with a name derived from the command (`workbench.action.toggleFullScreen` → "Toggle Full Screen"). Core gained `formatCombo` to write combos back in platform notation for this.

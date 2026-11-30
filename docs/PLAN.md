@@ -43,15 +43,18 @@ Defaults are assumed until you change them. Mark a row **Change: …** to overri
 | D10 | Is the catalog fetch on by default? | On, weekly, with a visible toggle and "check now". Bundled packs work fully offline. | Open |
 | D11 | Which apps beyond Photoshop for v1? | Photoshop, Illustrator, VS Code, Blender, Figma (desktop). Others via the catalog. | Open |
 | D12 | Detecting the focused app | Native active-window lookup (see §6.4); tray menu to pin a pack manually. | Open |
-| D13 | Which platform columns show? | Windows + macOS by default (the brief). Linux column optional, hidden when identical to Windows. | Open |
+| D13 | Which platform columns show? | Windows + macOS by default; Linux optional. **When the visible platforms have identical keys (e.g. `]`, `Space`, `F5`), show one keycap row without platform labels; split into labelled columns only when they differ.** | **Decided** (user, 30 Nov) |
 | D14 | Repo layout | npm workspaces monorepo (§5). | Open |
-| D15 | Themes? | Dark (default), Light, and Auto (follows the OS), with accent colour and card opacity settings. | Open |
+| D15 | Themes? | Light, Dark and **Auto = follow the OS (default)**, plus colour themes (accent presets) and card opacity. | **Decided** (user, 30 Nov) |
 | D16 | Card layout? | Two layouts: **Keys first** (current: big keycaps in columns, action below) and **Action first** (icon + action name large, keys on one smaller line with inline platform labels, e.g. "Windows Ctrl + I · Mac ⌘ + I"). Default: Keys first. | Open |
 | D17 | Action icons? | Optional `icon` per binding, drawn from an icon pack. Bundle an open-source icon set (licence checked) and our own per-app themed packs; users can add icon packs in the user layer. Never ship vendor (e.g. Adobe) icons. | Open |
 | D18 | Overlay position? | Presets: bottom-centre (default), bottom-left, bottom-right, top-centre, plus margins, so cards can sit beside a webcam bubble. | Open |
 | D19 | Settings window timing? | Move from v1.1 into v1 (phase 9): themes, layout, position, columns, timings, stacking, icon pack, display. | Open |
 | D20 | Modifier + mouse timing? | Move from v1.1 into v1 (new phase 9b): Alt/Option+drag, Alt+click, Alt+scroll, Shift+click, shown as "Alt + Drag" cards with the action when a pack defines it. | Open |
 | D21 | Stacking and app bundle? | Stacking options in settings: max cards (1–5), newest at bottom or top, grow up or down. A real app icon and signed installers in phase 10 replace the code-drawn tray icon. | Open |
+| D22 | Show every key press? | Configurable display mode: **Shortcuts only (default)** or All keys (typing and single letters too; shortcuts still get action labels). Toggle in tray and settings. | **Decided** (user, 30 Nov) |
+| D23 | Manage shortcuts? | A Shortcut Manager window: per app, view and search every binding with its Windows and macOS keys side by side, edit keys per platform (every letter, digit and named key), add/remove bindings; edits go to the user layer and apply live. | **Decided** (user, 30 Nov) |
+| D24 | Shortcut directory? | All three: (a) an **in-app library** to browse and search every app's shortcuts by app and category; (b) a **folder of pack files** (`userData/packs/<app>.json`, opened from the tray, watched for edits, easy to back up and share); (c) an **online website** generated from the catalog (phase 8), searchable. | **Decided** (user, 30 Nov) |
 
 ### Additions beyond the brief
 
@@ -65,6 +68,9 @@ Defaults are assumed until you change them. Mark a row **Change: …** to overri
 | Settings window (theme, layout, position, columns, timings, stacking, icons) | Avoid editing JSON (D19) | v1 (proposed) |
 | Themes and "action first" layout with icons | Match tutorial styles; readable on light and dark footage (D15–D17) | v1 (proposed) |
 | Mobile companion (cheat sheet / remote badge view) | See §9 | Later |
+| All-keys display mode (D22) | Show typing too when a lesson needs it | v1 |
+| Shortcut Manager, library, pack folder (D23, D24) | Browse, search and edit shortcuts without JSON | v1 |
+| Online shortcut website (D24c) | Share the catalog; searchable on the web | v1 (with phase 8) |
 
 ## 4. Architecture
 
@@ -255,12 +261,16 @@ Commit each phase when its check passes. "You" = needs a person at a real deskto
 | 5. Badges | Cards, transitions, stacking, columns setting | Demo shows hold/fade/stack; labels correct for all columns | Both |
 | 6. Active app + packs | Detector, pack switching, tray pack picker | Switching Photoshop ↔ VS Code changes action names within 1 s | You |
 | 7. Importers | Photoshop Summarize HTML, VS Code, Blender; file watcher; manual import | Fixture tests pass; editing a VS Code binding updates the label without restart | Both |
-| 8. Online catalog | `nkeys-catalog` repo + CI, updater with hash check, rollback, toggle | Offline start works; new release is picked up; corrupt download is rejected | Both |
+| 7a. Themes and key display | Light/Dark/Auto (system default) and colour themes; single keycap row when platforms match (D13); all-keys mode, default off (D22); tray toggles until the settings window | Theme follows the OS live; `]` shows one row, Ctrl+J shows two labelled columns; all-keys shows typing only when on | Both |
+| 7b. Shortcut Manager and directory | Manager window (per app, Windows/macOS side by side, search, edit keys per platform, add/remove), in-app library, user pack folder (`userData/packs`, watched), "Open shortcuts folder" in tray (D23, D24a–b) | Editing a key in the manager or in the pack folder changes the overlay label live; search finds by action, key or app | Both |
+| 8. Online catalog + website | `nkeys-catalog` repo + CI, updater with hash check, rollback, toggle; static searchable shortcut website from the catalog on GitHub Pages (D24c) | Offline start works; new release is picked up; corrupt download is rejected; website lists and searches every pack | Both |
 | 9. Tray + settings | Pause, display picker, pause hotkey, persisted settings, pack status; settings window with themes, layouts, position presets, stacking and icon packs (D15–D19, D21) | Settings survive restart; pause stops all badges; each theme/layout/position looks right in demo screenshots | Both |
 | 9b. Mouse modifiers | Alt/Option+drag, Alt+click, Alt+scroll, Shift+click via uiohook mouse events; pack bindings for mouse actions (D20) | "Alt + Drag" shows on Blend If sliders; plain clicks never show | Both |
 | 10. Packaging | electron-builder: NSIS (Win), DMG (mac), AppImage + .deb (Linux); unpack native modules from asar | Installed app runs the hook on a clean user on each OS | You |
 
 Build each installer on its own OS (or in CI runners per OS).
+
+**Build order** (user, 30 Nov): 0–6 done → 7 (finish Photoshop import) → 7a (themes, key display) → 7b (Shortcut Manager, directory) → 8 (catalog + website) → 9 → 9b → 10.
 
 ### Manual test pass before release
 
