@@ -10,6 +10,7 @@ Settled decisions and findings that change the plan. Newest first.
 - **Demo mode** (`npm run demo`) replays a scripted Photoshop session through the real core engine and bundled packs: Ctrl/⌘+J, Ctrl/⌘+T, `]` auto-repeat ×3, Shift+`]`, Space held, Ctrl/⌘+Alt/⌥+G, and an unknown Ctrl/⌘+Q.
 - **Screenshots** (`npm run screenshots`) run the demo once, capture the overlay window at each scene into `docs/screenshots/` on a stand-in desktop gradient (screenshot mode only), then quit. Only the overlay window is captured, never the user's screen.
 - **No tray yet:** quit the dev app with Ctrl+C in its terminal until the tray arrives in phase 9.
+- **Manual checks passed (Windows, 2026-11-30):** click-through, no focus steal, bottom-centre placement, display changes and screen recording. Still to repeat on macOS and Linux X11.
 
 ## 2026-11-30 — Phase 2 (catalog) choices
 
