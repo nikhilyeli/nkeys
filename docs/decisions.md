@@ -9,6 +9,7 @@ Settled decisions and findings that change the plan. Newest first.
 - **Every key press (D22):** off by default. When on, shortcuts still get labelled cards; plain typing (printable keys with at most Shift) collects into one typing card showing the last 30 characters on a US layout; other plain keys (Enter, F5, Backspace, arrows) show as keycap cards and count up when held. A sentence starting with a pack's single key (e.g. "f" in Photoshop) may show that shortcut first, as the typing-burst rule (D2) only kicks in from the second key. Typed text is only held for display and fades with the card; it is never logged or saved.
 - **Tray:** **Show** (Shortcuts only / Every key press) and **Theme** (Match system / Light / Dark + colours) submenus; Theme is also in demo mode.
 - **Saved settings (early, minimal):** theme, colour, display mode and pinned pack are saved in `userData/settings.json` so tray choices survive restarts. Flags (`--theme`, `--accent`, `--all-keys`, `--columns`, `--show-app`, `--pack`) override them for one session; a tray change drops the matching override and is saved. The settings window (phase 9) builds on this file.
+- **Manual checks passed (Windows, 2026-11-30):** theme follows the OS, Light/Dark and colours, one row vs split columns, every-key typing card, settings survive restart.
 - **Screenshots** are now captured in both themes: `docs/screenshots/dark/` and `docs/screenshots/light/`, including two every-key scenes.
 
 ## 2026-11-30 — User decisions: themes, key display, shortcut manager, directory
