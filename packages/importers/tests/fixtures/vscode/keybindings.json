@@ -1,0 +1,26 @@
+// Place your key bindings in this file to override the defaults
+[
+  // Rebind the command palette
+  {
+    "key": "ctrl+alt+p",
+    "command": "workbench.action.showCommands"
+  },
+  {
+    "key": "ctrl+shift+p",
+    "command": "-workbench.action.showCommands"
+  },
+  // A second key for the terminal, only when the editor has focus
+  { "key": "ctrl+shift+`", "command": "workbench.action.terminal.toggleTerminal", "when": "editorTextFocus" },
+  { "key": "ctrl+`", "command": "workbench.action.terminal.toggleTerminal" },
+  // Unbind Quick Open entirely
+  { "key": "ctrl+p", "command": "-workbench.action.quickOpen" },
+  // A chord: not supported in v1
+  { "key": "ctrl+k ctrl+t", "command": "workbench.action.selectTheme" },
+  // Unknown key token
+  { "key": "ctrl+oem_8", "command": "editor.action.blockComment" },
+  // A brand-new command
+  { "key": "shift+alt+d", "command": "editor.action.duplicateSelection" },
+  { "key": "f5", "command": "workbench.action.debug.start" },
+  { "key": "ctrl+numpad_add", "command": "editor.action.fontZoomIn" },
+  { "key": "win+e", "command": "workbench.view.explorer" },
+]

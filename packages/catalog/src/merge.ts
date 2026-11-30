@@ -1,4 +1,4 @@
-import { PLATFORMS, comboId, parseCombo, type Binding, type KeyName, type Platform } from '@nkeys/core';
+import { PLATFORMS, comboId, formatCombo, parseCombo, type Binding, type KeyName, type PackPlatform, type Platform } from '@nkeys/core';
 import type { AppInfo, AppMatch, Pack, PackBinding, PackSource } from './schema.ts';
 
 /** One app's shortcuts after merging every layer (PLAN §6.2). */
@@ -35,6 +35,7 @@ function findIndex(list: readonly Binding[], incoming: PackBinding): number {
     const byId = list.findIndex((b) => b.id === incoming.id);
     if (byId >= 0) return byId;
   }
+  if (incoming.remove !== true && incoming.keysOnly === true) return -1; // keysOnly matches by id only
   if (incoming.keys === undefined) return -1;
   const signature = keysSignature(incoming.keys);
   if (noDesktopKeys(signature)) return -1;
@@ -48,6 +49,22 @@ function toBinding(b: Exclude<PackBinding, { remove: true }>): Binding {
     keys: b.keys,
     ...(b.hold !== undefined ? { hold: b.hold } : {}),
   };
+}
+
+/** Per-platform keys from `lower`, overridden by `higher` for the platforms it names. */
+function mergeKeys(lower: Binding['keys'], higher: Binding['keys']): Binding['keys'] {
+  if (typeof higher === 'string') return higher;
+  const expanded: Partial<Record<PackPlatform, string>> = {};
+  if (typeof lower === 'string') {
+    const combo = parseCombo(lower, 'neutral');
+    for (const p of PLATFORMS) {
+      const text = formatCombo(combo, p);
+      if (text !== undefined) expanded[p] = text;
+    }
+  } else {
+    Object.assign(expanded, lower);
+  }
+  return { ...expanded, ...higher };
 }
 
 const unique = (values: readonly string[]): string[] => [...new Set(values)];
@@ -81,6 +98,9 @@ export function mergePacks(packs: readonly Pack[]): MergedPack {
       const index = findIndex(bindings, incoming);
       if (incoming.remove === true) {
         if (index >= 0) bindings.splice(index, 1);
+      } else if (index >= 0 && incoming.keysOnly === true) {
+        const lower = bindings[index] as Binding;
+        bindings[index] = { ...lower, keys: mergeKeys(lower.keys, incoming.keys) };
       } else if (index >= 0) {
         bindings[index] = toBinding(incoming);
       } else {

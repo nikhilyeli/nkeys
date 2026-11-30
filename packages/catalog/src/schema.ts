@@ -36,6 +36,11 @@ export interface PackSource {
 export type PackShortcut = Binding & {
   /** Review flag for catalog maintainers: not yet confirmed against the vendor source. */
   readonly unverified?: boolean;
+  /**
+   * Set by importers: change only the keys of the lower layer's binding with this id, for the platforms given,
+   * keeping its action name and flags. With no such binding it is added as-is.
+   */
+  readonly keysOnly?: boolean;
   readonly remove?: undefined;
 };
 
@@ -116,6 +121,7 @@ const shortcutSchema = z.object({
   keys: keysSchema,
   hold: z.boolean().optional(),
   unverified: z.boolean().optional(),
+  keysOnly: z.boolean().optional(),
 });
 
 const removalSchema = z.object({
@@ -172,6 +178,7 @@ function parseBinding(raw: unknown): PackBinding {
     keys: b.keys,
     ...(b.hold !== undefined ? { hold: b.hold } : {}),
     ...(b.unverified !== undefined ? { unverified: b.unverified } : {}),
+    ...(b.keysOnly !== undefined ? { keysOnly: b.keysOnly } : {}),
   };
 }
 

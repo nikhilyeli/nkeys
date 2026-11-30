@@ -36,7 +36,7 @@
   ],
   "bindings": [
     {
-      "id": "transform.move",
+      "id": "transform.translate",
       "action": "Move",
       "keys": "G"
     },
@@ -46,7 +46,7 @@
       "keys": "R"
     },
     {
-      "id": "transform.scale",
+      "id": "transform.resize",
       "action": "Scale",
       "keys": "S"
     },
@@ -61,7 +61,7 @@
       "keys": "X"
     },
     {
-      "id": "anim.insertKeyframe",
+      "id": "anim.keyframe_insert",
       "action": "Insert Keyframe",
       "keys": "I"
     },
@@ -76,12 +76,12 @@
       "keys": "T"
     },
     {
-      "id": "object.editMode",
+      "id": "object.mode_set",
       "action": "Toggle Edit Mode",
       "keys": "Tab"
     },
     {
-      "id": "anim.play",
+      "id": "screen.animation_play",
       "action": "Play Animation",
       "keys": "Space"
     },
@@ -91,12 +91,12 @@
       "keys": "Shift+A"
     },
     {
-      "id": "object.duplicate",
+      "id": "object.duplicate_move",
       "action": "Duplicate",
       "keys": "Shift+D"
     },
     {
-      "id": "mesh.loopCut",
+      "id": "mesh.loopcut_slide",
       "action": "Loop Cut",
       "keys": {
         "win": "Ctrl+R",
@@ -105,12 +105,12 @@
       }
     },
     {
-      "id": "edit.undo",
+      "id": "ed.undo",
       "action": "Undo",
       "keys": "Mod+Z"
     },
     {
-      "id": "file.save",
+      "id": "wm.save_mainfile",
       "action": "Save",
       "keys": "Mod+S"
     }

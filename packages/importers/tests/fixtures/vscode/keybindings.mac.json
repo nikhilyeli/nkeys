@@ -1,0 +1,5 @@
+[
+  { "key": "cmd+alt+p", "command": "workbench.action.showCommands" },
+  { "key": "ctrl+`", "command": "workbench.action.terminal.toggleTerminal" },
+  { "key": "cmd+ctrl+f", "command": "workbench.action.toggleFullScreen" }
+]

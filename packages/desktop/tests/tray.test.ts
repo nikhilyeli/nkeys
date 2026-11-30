@@ -16,7 +16,7 @@ const state = (over: Partial<TrayState> = {}): TrayState => ({
   ...over,
 });
 
-const actions = () => ({ choose: vi.fn(), quit: vi.fn() });
+const actions = () => ({ choose: vi.fn(), quit: vi.fn(), importFile: vi.fn() });
 type Item = ReturnType<typeof trayMenuTemplate>[number];
 const find = (items: readonly Item[], label: string): Item | undefined => items.find((i) => i.label === label);
 const packMenu = (items: readonly Item[]) => (find(items, 'Shortcut pack')?.submenu ?? []) as Item[];
@@ -29,6 +29,7 @@ describe('trayMenuTemplate', () => {
       'Labels: Adobe Photoshop',
       'separator',
       'Shortcut pack',
+      'Import shortcuts…',
       'separator',
       'Quit nKeys',
     ]);
@@ -68,18 +69,21 @@ describe('trayMenuTemplate', () => {
     click(find(sub, 'Visual Studio Code (draft)'));
     click(find(sub, 'None (keycaps only)'));
     click(find(sub, 'Automatic (focused app)'));
+    click(find(items, 'Import shortcuts…'));
     click(find(items, 'Quit nKeys'));
     expect(a.choose.mock.calls).toEqual([
       [{ mode: 'pinned', packId: 'microsoft.vscode' }],
       [{ mode: 'pinned', packId: null }],
       [{ mode: 'auto' }],
     ]);
+    expect(a.importFile).toHaveBeenCalledOnce();
     expect(a.quit).toHaveBeenCalledOnce();
   });
 
   it('demo mode has no pack picker', () => {
     const items = trayMenuTemplate(state({ mode: 'demo', status: 'Demo' }), actions());
     expect(find(items, 'Shortcut pack')).toBeUndefined();
+    expect(find(items, 'Import shortcuts…')).toBeUndefined();
     expect(find(items, 'Quit nKeys')).toBeDefined();
   });
 });

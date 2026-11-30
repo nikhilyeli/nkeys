@@ -25,27 +25,27 @@
   "singleKeys": [],
   "bindings": [
     {
-      "id": "workbench.commandPalette",
+      "id": "workbench.action.showCommands",
       "action": "Show Command Palette",
       "keys": "Mod+Shift+P"
     },
     {
-      "id": "workbench.quickOpen",
+      "id": "workbench.action.quickOpen",
       "action": "Quick Open",
       "keys": "Mod+P"
     },
     {
-      "id": "workbench.toggleSidebar",
+      "id": "workbench.action.toggleSidebarVisibility",
       "action": "Toggle Primary Side Bar",
       "keys": "Mod+B"
     },
     {
-      "id": "workbench.togglePanel",
+      "id": "workbench.action.togglePanel",
       "action": "Toggle Panel",
       "keys": "Mod+J"
     },
     {
-      "id": "workbench.toggleTerminal",
+      "id": "workbench.action.terminal.toggleTerminal",
       "action": "Toggle Terminal",
       "keys": {
         "win": "Ctrl+`",
@@ -54,22 +54,22 @@
       }
     },
     {
-      "id": "workbench.explorer",
+      "id": "workbench.view.explorer",
       "action": "Show Explorer",
       "keys": "Mod+Shift+E"
     },
     {
-      "id": "workbench.search",
+      "id": "workbench.action.findInFiles",
       "action": "Search in Files",
       "keys": "Mod+Shift+F"
     },
     {
-      "id": "editor.find",
+      "id": "actions.find",
       "action": "Find",
       "keys": "Mod+F"
     },
     {
-      "id": "editor.replace",
+      "id": "editor.action.startFindReplaceAction",
       "action": "Replace",
       "keys": {
         "win": "Ctrl+H",
@@ -78,32 +78,32 @@
       }
     },
     {
-      "id": "editor.commentLine",
+      "id": "editor.action.commentLine",
       "action": "Toggle Line Comment",
       "keys": "Mod+Slash"
     },
     {
-      "id": "editor.addNextMatch",
+      "id": "editor.action.addSelectionToNextFindMatch",
       "action": "Add Selection to Next Find Match",
       "keys": "Mod+D"
     },
     {
-      "id": "editor.deleteLine",
+      "id": "editor.action.deleteLines",
       "action": "Delete Line",
       "keys": "Mod+Shift+K"
     },
     {
-      "id": "editor.moveLineUp",
+      "id": "editor.action.moveLinesUpAction",
       "action": "Move Line Up",
       "keys": "Alt+ArrowUp"
     },
     {
-      "id": "editor.moveLineDown",
+      "id": "editor.action.moveLinesDownAction",
       "action": "Move Line Down",
       "keys": "Alt+ArrowDown"
     },
     {
-      "id": "editor.copyLineDown",
+      "id": "editor.action.copyLinesDownAction",
       "action": "Copy Line Down",
       "keys": {
         "win": "Shift+Alt+Down",
@@ -112,7 +112,7 @@
       }
     },
     {
-      "id": "editor.format",
+      "id": "editor.action.formatDocument",
       "action": "Format Document",
       "keys": {
         "win": "Shift+Alt+F",
@@ -121,7 +121,7 @@
       }
     },
     {
-      "id": "file.save",
+      "id": "workbench.action.files.save",
       "action": "Save",
       "keys": "Mod+S"
     },

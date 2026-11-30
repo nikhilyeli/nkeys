@@ -8,5 +8,10 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nkeys/catalog": "0.0.0",
+    "@nkeys/core": "0.0.0",
+    "jsonc-parser": "3.3.1"
   }
 }

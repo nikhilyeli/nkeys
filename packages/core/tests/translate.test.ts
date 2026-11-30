@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PhysicalModifier } from '../src/keymap.ts';
-import { ComboParseError, comboId, keyLabel, makeCombo, neutralFromPhysical, parseCombo, renderColumn } from '../src/translate.ts';
+import { ComboParseError, comboId, formatCombo, keyLabel, makeCombo, neutralFromPhysical, parseCombo, renderColumn } from '../src/translate.ts';
 import type { Platform } from '../src/types.ts';
 
 // §7.3: neutral modifier ← key captured on Windows / macOS / Linux (null = no such key there)
@@ -102,5 +102,32 @@ describe('combo parsing', () => {
     expect(() => parseCombo('Mod+J+K', 'neutral')).toThrow(ComboParseError);
     expect(() => parseCombo('Ctrl+J', 'neutral')).toThrow(/Mod/);
     expect(() => parseCombo('Mod+Banana', 'neutral')).toThrow(ComboParseError);
+  });
+});
+
+describe('formatCombo', () => {
+  it('writes each platform notation in display order', () => {
+    const combo = parseCombo('Mod+Alt+Shift+K', 'neutral');
+    expect(formatCombo(combo, 'win')).toBe('Ctrl+Alt+Shift+K');
+    expect(formatCombo(combo, 'linux')).toBe('Ctrl+Alt+Shift+K');
+    expect(formatCombo(combo, 'mac')).toBe('Option+Shift+Cmd+K');
+    expect(formatCombo(combo, 'neutral')).toBe('Mod+Alt+Shift+K');
+    expect(formatCombo(parseCombo('Super+S', 'neutral'), 'win')).toBe('Win+S');
+    expect(formatCombo(parseCombo('MacCtrl+F', 'neutral'), 'mac')).toBe('Ctrl+F');
+  });
+
+  it('returns undefined when the platform lacks a modifier (D7)', () => {
+    expect(formatCombo(parseCombo('MacCtrl+F', 'neutral'), 'win')).toBeUndefined();
+    expect(formatCombo(parseCombo('Super+S', 'neutral'), 'mac')).toBeUndefined();
+  });
+
+  it('round-trips through parseCombo', () => {
+    for (const text of ['Mod+J', 'Shift+BracketRight', 'Mod+Alt+G', 'Alt+Backspace', 'Space', 'Mod+Shift+Backquote']) {
+      const combo = parseCombo(text, 'neutral');
+      for (const n of ['win', 'mac', 'linux', 'neutral'] as const) {
+        const written = formatCombo(combo, n);
+        expect(written && comboId(parseCombo(written, n))).toBe(comboId(combo));
+      }
+    }
   });
 });

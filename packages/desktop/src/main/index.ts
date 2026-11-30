@@ -1,13 +1,16 @@
-import { loadBundledPacks, PackStore } from '@nkeys/catalog';
+import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
 import type { Platform } from '@nkeys/core';
-import { app, powerMonitor } from 'electron';
+import { app, dialog, powerMonitor } from 'electron';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DEFAULT_OVERLAY_CONFIG, parseColumns, type OverlayConfig } from '../shared/config';
 import { ActiveAppWatcher } from './activeApp';
 import { startDemo } from './demo';
+import { FileWatcher, nodeIo } from './fileWatcher';
 import { detectForeground } from './foreground';
 import { KeyboardHook } from './hook';
+import { ImportManager, defaultImportSources } from './imports';
 import { LiveSession } from './liveSession';
 import { Overlay } from './overlayWindow';
 import { PackSelector, type PackChoice } from './packSelector';
@@ -51,12 +54,12 @@ function parseFlags(argv: readonly string[]): Flags {
   };
 }
 
-function loadStore(): PackStore {
+function loadStore(): { store: PackStore; bundled: Pack[] } {
   const store = new PackStore();
   const bundled = loadBundledPacks();
   store.setLayer('bundled', bundled.packs);
   for (const issue of bundled.issues) console.warn(`[packs] ${issue.app ?? '?'} ${issue.where}: ${issue.message}`);
-  return store;
+  return { store, bundled: bundled.packs };
 }
 
 function trayPacks(store: PackStore): TrayPack[] {
@@ -71,7 +74,10 @@ function trayPacks(store: PackStore): TrayPack[] {
 async function runDemo(overlay: Overlay, store: PackStore, platform: Platform, shotsDir: string | undefined): Promise<void> {
   if (!shotsDir) {
     const tray = new AppTray();
-    tray.update({ mode: 'demo', choice: { mode: 'auto' }, packs: [], status: 'Demo', activeAppName: 'demo packs' }, { choose: () => {}, quit: () => app.quit() });
+    tray.update(
+      { mode: 'demo', choice: { mode: 'auto' }, packs: [], status: 'Demo', activeAppName: 'demo packs' },
+      { choose: () => {}, importFile: () => {}, quit: () => app.quit() },
+    );
   }
   if (shotsDir) await mkdir(shotsDir, { recursive: true });
   const demo = startDemo({
@@ -97,7 +103,7 @@ async function runDemo(overlay: Overlay, store: PackStore, platform: Platform, s
   }
 }
 
-async function runLive(overlay: Overlay, store: PackStore, platform: Platform, choice: PackChoice, diagnostics = false): Promise<void> {
+async function runLive(overlay: Overlay, store: PackStore, bundled: readonly Pack[], platform: Platform, choice: PackChoice, diagnostics = false): Promise<void> {
   if (choice.mode === 'pinned' && choice.packId !== null && !store.get(choice.packId)) {
     console.warn(`[packs] unknown pack "${choice.packId}"; showing keycaps without labels`);
   }
@@ -115,6 +121,7 @@ async function runLive(overlay: Overlay, store: PackStore, platform: Platform, c
         choose: (next) => {
           applySelection(selector.setChoice(next));
         },
+        importFile: () => void pickAndImport(),
         quit: () => app.quit(),
       },
     );
@@ -129,6 +136,59 @@ async function runLive(overlay: Overlay, store: PackStore, platform: Platform, c
     refreshTray();
   };
 
+  // Imported layer: apps' own shortcut files (PLAN §6.3), re-read when they change.
+  const imports = new ImportManager({
+    dir: join(app.getPath('userData'), 'imported'),
+    platform,
+    io: nodeIo,
+    autoSources: defaultImportSources(platform, process.env, homedir()),
+    knownIds: (appId) => {
+      const pack = bundled.find((p) => p.app.id === appId);
+      return pack ? new Set(shortcutsOf(pack).flatMap((b) => (b.id ? [b.id] : []))) : undefined;
+    },
+  });
+  const applyImports = (): void => {
+    const packs = imports.packs();
+    store.setLayer('imported', packs);
+    session.setPack(selector.current.packId); // rebuild the lookup with the new layer
+    const summary = packs.map((p) => `${p.app.name} (${p.bindings.length})`).join(', ') || 'none';
+    console.info(`[import] imported shortcuts: ${summary}${imports.issues.length ? `; ${imports.issues.length} skipped` : ''}`);
+    refreshTray();
+  };
+  const files = new FileWatcher((path) => {
+    void imports.refresh(path).then((ours) => {
+      if (ours) applyImports();
+    });
+  });
+  const pickAndImport = async (): Promise<void> => {
+    const picked = await dialog.showOpenDialog({
+      title: 'Import shortcuts',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Shortcut files (VS Code, Blender)', extensions: ['json', 'jsonc', 'py'] },
+        { name: 'All files', extensions: ['*'] },
+      ],
+    });
+    const path = picked.filePaths[0];
+    if (picked.canceled || !path) return;
+    const outcome = await imports.importFile(path);
+    if (outcome.ok) {
+      applyImports();
+      files.setPaths(imports.watchedPaths());
+      await dialog.showMessageBox({
+        type: 'info',
+        title: 'Shortcuts imported',
+        message: `Imported ${outcome.count} shortcuts for ${outcome.appName}.`,
+        detail: outcome.issues.length ? `${outcome.issues.length} entries were skipped (chords or unknown keys).` : 'nKeys will update them when the file changes.',
+      });
+    } else {
+      await dialog.showMessageBox({ type: 'warning', title: 'Import failed', message: outcome.message });
+    }
+  };
+  await imports.load();
+  applyImports();
+  files.setPaths(imports.watchedPaths());
+
   const watcher = new ActiveAppWatcher({
     detect: detectForeground,
     onChange: (app) => {
@@ -142,6 +202,7 @@ async function runLive(overlay: Overlay, store: PackStore, platform: Platform, c
     powerMonitor.on(event as 'lock-screen', () => session.reset());
   }
   app.on('will-quit', () => {
+    files.close();
     watcher.stop();
     hook.stop();
     tray.destroy();
@@ -192,7 +253,7 @@ async function runLive(overlay: Overlay, store: PackStore, platform: Platform, c
 async function main(): Promise<void> {
   const flags = parseFlags(process.argv);
   const platform = currentPlatform();
-  const store = loadStore();
+  const { store, bundled } = loadStore();
 
   const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
   await overlay.ready;
@@ -200,7 +261,7 @@ async function main(): Promise<void> {
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir);
-  else await runLive(overlay, store, platform, flags.pack, flags.diagnostics);
+  else await runLive(overlay, store, bundled, platform, flags.pack, flags.diagnostics);
 }
 
 if (!app.requestSingleInstanceLock()) {

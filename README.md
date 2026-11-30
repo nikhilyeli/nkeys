@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 6 (app detection)** — labels follow the focused app; a tray icon lets you pin a pack or quit. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 7 (importers)** — labels follow the focused app and your own VS Code / Blender shortcuts; Photoshop import is next. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Demo: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size"](docs/screenshots/03-brush-size-repeat.png)
 
@@ -46,6 +46,14 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | `--show-app` | Show the app name on each card |
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
+
+## Your own shortcuts
+
+nKeys reads apps' own shortcut files so your custom keys get the right labels, and updates when the file changes:
+
+- **VS Code:** `keybindings.json` is picked up automatically.
+- **Blender:** Preferences › Keymap › Export, then tray › **Import shortcuts…** and pick the `.py` file. nKeys only reads the data in it; it never runs it.
+- **Photoshop:** Edit › Keyboard Shortcuts › Summarize — import support is coming next.
 
 ## Permissions and limits
 

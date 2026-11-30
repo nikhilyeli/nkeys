@@ -112,3 +112,30 @@ describe('mergePacks — pack metadata', () => {
     expect(merged.bindings).toEqual([{ action: 'X', keys: 'Mod+X' }]);
   });
 });
+
+describe('mergePacks — keysOnly (imported from an app)', () => {
+  const bundled = pack('bundled', [{ id: 'dup', action: 'Duplicate Layer', keys: 'Mod+J', hold: true }]);
+
+  it('keeps the lower action and flags, and replaces keys only on the given platform', () => {
+    const merged = mergePacks([bundled, pack('imported', [{ id: 'dup', action: 'dup.command', keys: { win: 'Ctrl+Alt+J' }, keysOnly: true }])]);
+    expect(merged.bindings).toEqual([
+      { id: 'dup', action: 'Duplicate Layer', keys: { win: 'Ctrl+Alt+J', mac: 'Cmd+J', linux: 'Ctrl+J' }, hold: true },
+    ]);
+    const lookup = new ShortcutLookup(merged.bindings);
+    expect(lookup.find(parseCombo('Mod+Alt+J', 'neutral'), 'win')?.binding.action).toBe('Duplicate Layer');
+    expect(lookup.find(parseCombo('Mod+J', 'neutral'), 'win')).toBeUndefined();
+    expect(lookup.find(parseCombo('Mod+J', 'neutral'), 'mac')?.binding.action).toBe('Duplicate Layer');
+  });
+
+  it('appends with its own action when nothing has that id', () => {
+    const merged = mergePacks([bundled, pack('imported', [{ id: 'other', action: 'Other Command', keys: { win: 'Ctrl+K' }, keysOnly: true }])]);
+    expect(merged.bindings.map((b) => b.action)).toEqual(['Duplicate Layer', 'Other Command']);
+    expect(merged.bindings[1]).not.toHaveProperty('keysOnly');
+  });
+
+  it('a platform the lower binding lacks is simply added', () => {
+    const base = pack('bundled', [{ id: 't', action: 'Toggle', keys: { mac: 'Ctrl+`' } }]);
+    const merged = mergePacks([base, pack('imported', [{ id: 't', action: 't', keys: { win: 'Ctrl+`' }, keysOnly: true }])]);
+    expect(merged.bindings[0]?.keys).toEqual({ mac: 'Ctrl+`', win: 'Ctrl+`' });
+  });
+});

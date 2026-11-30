@@ -169,6 +169,8 @@ Each importer is a pure function `(fileContents) → Pack` with fixture tests, p
 
 An "Import shortcuts…" tray item lets the user pick any supported file by hand, which also covers unknown install paths.
 
+Importers emit `keysOnly` bindings: they change only the importing platform's keys of the bundled binding with the same id (pack ids therefore use the apps' real command/operator ids). Details in docs/decisions.md (phase 7).
+
 ### 6.4 Updating from online (catalog)
 
 - `nkeys-catalog` repo holds one JSON pack per app per platform-set, plus `index.json` (`{ schema, version, packs: [{ id, sha256, url }] }`).

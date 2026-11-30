@@ -21,6 +21,8 @@ export interface TrayState {
 
 export interface TrayActions {
   choose(choice: PackChoice): void;
+  /** Pick an app's own shortcut file (VS Code keybindings.json, Blender keymap export). */
+  importFile(): void;
   quit(): void;
 }
 
@@ -62,5 +64,11 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     },
   ];
 
-  return [...header, { label: 'Shortcut pack', submenu: packItems }, { type: 'separator' }, quit];
+  return [
+    ...header,
+    { label: 'Shortcut pack', submenu: packItems },
+    { label: 'Import shortcuts…', click: () => actions.importFile() },
+    { type: 'separator' },
+    quit,
+  ];
 }

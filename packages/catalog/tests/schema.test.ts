@@ -121,9 +121,9 @@ describe('parsePack', () => {
     expect(issues.map((i) => i.where)).toEqual(['bindings[2]']);
   });
 
-  it('keeps optional flags (hold, unverified)', () => {
-    const { pack } = parsePack(withBindings([{ action: 'Hand', keys: 'Space', hold: true, unverified: true }]), 'bundled');
-    expect(pack?.bindings[0]).toEqual({ action: 'Hand', keys: 'Space', hold: true, unverified: true });
+  it('keeps optional flags (hold, unverified, keysOnly)', () => {
+    const { pack } = parsePack(withBindings([{ action: 'Hand', keys: 'Space', hold: true, unverified: true, keysOnly: true }]), 'bundled');
+    expect(pack?.bindings[0]).toEqual({ action: 'Hand', keys: 'Space', hold: true, unverified: true, keysOnly: true });
   });
 
   it('reports duplicate ids within one pack', () => {

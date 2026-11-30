@@ -124,6 +124,26 @@ export function renderColumn(combo: Combo, platform: Platform): string[] | null 
   return [...mods.map((m) => labels[m] as string), keyLabel(combo.key, platform)];
 }
 
+// ── Writing ──────────────────────────────────────────────────────────────────
+
+const NOTATION_NAMES: Record<Platform, Partial<Record<NeutralModifier, string>>> = {
+  win: { Super: 'Win', Mod: 'Ctrl', Alt: 'Alt', Shift: 'Shift' },
+  linux: { Super: 'Super', Mod: 'Ctrl', Alt: 'Alt', Shift: 'Shift' },
+  mac: { MacCtrl: 'Ctrl', Alt: 'Option', Shift: 'Shift', Mod: 'Cmd' },
+};
+
+/**
+ * Write a combo in a notation `parseCombo` reads back, e.g. `Ctrl+Alt+K` (win) or `Option+Cmd+K` (mac).
+ * Undefined when the platform has no such modifier (D7).
+ */
+export function formatCombo(combo: Combo, notation: ComboNotation): string | undefined {
+  if (notation === 'neutral') return comboId(combo);
+  const names = NOTATION_NAMES[notation];
+  if (combo.mods.some((m) => names[m] === undefined)) return undefined;
+  const mods = DISPLAY_ORDER[notation].filter((m) => combo.mods.includes(m));
+  return [...mods.map((m) => names[m] as string), combo.key].join('+');
+}
+
 // ── Parsing ──────────────────────────────────────────────────────────────────
 
 /** `neutral` uses Mod/MacCtrl/Super; a platform notation uses that platform's own names (Ctrl, Cmd, Win…). */
