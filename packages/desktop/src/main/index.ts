@@ -30,6 +30,8 @@ interface Flags {
   readonly pack: PackChoice;
   /** `--columns=win,mac,linux` and `--show-app`, until the settings window (phase 9). */
   readonly overlay: OverlayConfig;
+  /** `--diagnostics`: log event and card counts (never which keys) every 5 s. */
+  readonly diagnostics: boolean;
 }
 
 function parseFlags(argv: readonly string[]): Flags {
@@ -45,6 +47,7 @@ function parseFlags(argv: readonly string[]): Flags {
       columns: parseColumns(value('columns') ?? '') ?? DEFAULT_OVERLAY_CONFIG.columns,
       showApp: argv.includes('--show-app'),
     },
+    diagnostics: argv.includes('--diagnostics'),
   };
 }
 
@@ -94,7 +97,7 @@ async function runDemo(overlay: Overlay, store: PackStore, platform: Platform, s
   }
 }
 
-async function runLive(overlay: Overlay, store: PackStore, platform: Platform, choice: PackChoice): Promise<void> {
+async function runLive(overlay: Overlay, store: PackStore, platform: Platform, choice: PackChoice, diagnostics = false): Promise<void> {
   if (choice.mode === 'pinned' && choice.packId !== null && !store.get(choice.packId)) {
     console.warn(`[packs] unknown pack "${choice.packId}"; showing keycaps without labels`);
   }
@@ -169,6 +172,15 @@ async function runLive(overlay: Overlay, store: PackStore, platform: Platform, c
   }
 
   watcher.start();
+  if (diagnostics) {
+    let last = '';
+    setInterval(() => {
+      const { keyEvents, badgesSent } = session.counts;
+      const line = `[diagnostics] key events ${keyEvents}, cards sent ${badgesSent}, hook ${hook.running ? 'running' : 'stopped'}, pack ${selector.current.appName ?? 'none'}`;
+      if (line !== last) console.info(line);
+      last = line;
+    }, 5_000);
+  }
   setStatus(preflight.kind === 'wayland' ? 'Listening (XWayland apps only)' : 'Listening');
   console.info('Keyboard hook running; packs follow the focused app. Keystrokes are never logged or saved. Quit from the tray icon or with Ctrl+C.');
   // Diagnose a silent hook (e.g. missing macOS Input Monitoring) without recording any keys.
@@ -188,7 +200,7 @@ async function main(): Promise<void> {
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir);
-  else await runLive(overlay, store, platform, flags.pack);
+  else await runLive(overlay, store, platform, flags.pack, flags.diagnostics);
 }
 
 if (!app.requestSingleInstanceLock()) {

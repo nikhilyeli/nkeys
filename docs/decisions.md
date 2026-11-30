@@ -14,6 +14,8 @@ Watched parts of a recent PiXimperfect video ("Can I Make GTA Posters without AI
 - **Selection:** automatic by default. nKeys' own windows and failed lookups keep the previous pack, so opening the tray menu doesn't flicker. An app without a pack shows keycaps only.
 - **Tray (early, minimal):** status, which pack is labelling shortcuts, a "Shortcut pack" submenu (Automatic, each pack with drafts marked, None), and Quit. The icon is drawn in code (keycap outline; template image on macOS) until real icons arrive with packaging. Phase 9 adds pause, display picker and settings.
 - **Flags:** `--pack` now pins (`--pack=<app id>`, `--pack=none`, `--pack=auto` = default).
+- **`--diagnostics`:** logs counts only every 5 s (key events received, card updates sent, hook state, current pack), never which keys. Added while chasing a "no cards" report: the hook was fine (a plain-Node probe and the live counts both saw events); the first test most likely typed before nKeys was listening or into an elevated app.
+- **Manual checks passed (Windows, 2026-11-30):** labels switch between Photoshop and VS Code, keycaps only in other apps, tray pinning and Quit. Still to run on macOS and Linux X11.
 
 ## 2026-11-30 — Phase 5 (badges) choices
 

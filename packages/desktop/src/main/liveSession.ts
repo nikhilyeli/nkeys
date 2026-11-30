@@ -21,6 +21,8 @@ export class LiveSession {
   readonly #send: (badge: BadgeModel) => void;
   readonly #now: () => number;
   #receivedAny = false;
+  #keyEvents = 0;
+  #badgesSent = 0;
 
   constructor(options: LiveSessionOptions) {
     this.#engine = new Engine({ platform: options.platform });
@@ -37,12 +39,21 @@ export class LiveSession {
   /** Called from the hook's event handler; keep it small (Windows drops slow low-level hooks). */
   key(type: 'down' | 'up', keycode: number): void {
     this.#receivedAny = true;
-    for (const badge of this.#engine.handle({ type, keycode, time: this.#now() })) this.#send(badge);
+    this.#keyEvents++;
+    for (const badge of this.#engine.handle({ type, keycode, time: this.#now() })) {
+      this.#badgesSent++;
+      this.#send(badge);
+    }
   }
 
   /** Lock, unlock, suspend, resume: forget held keys so nothing sticks. */
   reset(): void {
     for (const badge of this.#engine.reset(this.#now())) this.#send(badge);
+  }
+
+  /** Counts only, for `--diagnostics`: how many key events arrived and how many card updates went out. */
+  get counts(): { readonly keyEvents: number; readonly badgesSent: number } {
+    return { keyEvents: this.#keyEvents, badgesSent: this.#badgesSent };
   }
 
   /** True once any key event arrived (used only to diagnose missing permissions). */
