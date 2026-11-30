@@ -4,6 +4,8 @@ Settled decisions and findings that change the plan. Newest first.
 
 ## 2026-11-30 — Phase 9c (held modifiers, Sticky Keys, mouse counts) choices
 
+- **Manual checks passed on Windows (user, 2026-11-30):** waiting card, Shift typing, drag/scroll without ×N, double-click, Sticky Keys latch and lock, pause clears the waiting card. Phase 9b mouse cards checked in the same pass.
+
 - **Waiting card** is its own model (`pending: true`, id `p<N>`), not a shortcut card.
   - It updates in place as modifiers change and ignores modifier auto-repeat.
   - It is removed with a `dismiss: true` model when a key or click completes it, when all modifiers are released, on reset and on pause.
