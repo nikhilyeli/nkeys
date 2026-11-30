@@ -1,6 +1,9 @@
 /**
- * @nkeys/catalog — shortcut pack schema, validation and layer merging.
- * Implemented in phase 2 (docs/PLAN.md §6). Pure: callers pass file contents in.
+ * @nkeys/catalog — shortcut pack schema, validation, layer merging and the pack store (PLAN §6).
+ * Pure: callers read files or downloads and pass the contents in.
  */
 
-export const PACK_SCHEMA_VERSION = 1;
+export * from './schema.ts';
+export * from './merge.ts';
+export * from './store.ts';
+export * from './bundled.ts';

@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "draft": true,
+  "app": {
+    "id": "figma.figma",
+    "name": "Figma",
+    "match": {
+      "win": {
+        "exe": [
+          "Figma.exe"
+        ]
+      },
+      "mac": {
+        "bundleId": [
+          "com.figma.Desktop"
+        ]
+      }
+    }
+  },
+  "singleKeys": [
+    "Space",
+    "V",
+    "F",
+    "R",
+    "O",
+    "L",
+    "P",
+    "T"
+  ],
+  "bindings": [
+    {
+      "id": "tool.move",
+      "action": "Move",
+      "keys": "V"
+    },
+    {
+      "id": "tool.frame",
+      "action": "Frame",
+      "keys": "F"
+    },
+    {
+      "id": "tool.rectangle",
+      "action": "Rectangle",
+      "keys": "R"
+    },
+    {
+      "id": "tool.ellipse",
+      "action": "Ellipse",
+      "keys": "O"
+    },
+    {
+      "id": "tool.line",
+      "action": "Line",
+      "keys": "L"
+    },
+    {
+      "id": "tool.pen",
+      "action": "Pen",
+      "keys": "P"
+    },
+    {
+      "id": "tool.text",
+      "action": "Text",
+      "keys": "T"
+    },
+    {
+      "id": "view.hand",
+      "action": "Hand Tool (hold)",
+      "keys": "Space",
+      "hold": true
+    },
+    {
+      "id": "edit.duplicate",
+      "action": "Duplicate",
+      "keys": "Mod+D"
+    },
+    {
+      "id": "object.group",
+      "action": "Group Selection",
+      "keys": "Mod+G"
+    },
+    {
+      "id": "object.ungroup",
+      "action": "Ungroup Selection",
+      "keys": "Mod+Shift+G"
+    },
+    {
+      "id": "object.frameSelection",
+      "action": "Frame Selection",
+      "keys": "Mod+Alt+G"
+    },
+    {
+      "id": "object.createComponent",
+      "action": "Create Component",
+      "keys": "Mod+Alt+K"
+    },
+    {
+      "id": "layout.autoLayout",
+      "action": "Add Auto Layout",
+      "keys": "Shift+A"
+    },
+    {
+      "id": "view.zoomToFit",
+      "action": "Zoom to Fit",
+      "keys": "Shift+1"
+    },
+    {
+      "id": "view.zoom100",
+      "action": "Zoom to 100%",
+      "keys": "Shift+0"
+    },
+    {
+      "id": "app.quickActions",
+      "action": "Quick Actions",
+      "keys": "Mod+Slash"
+    },
+    {
+      "id": "edit.undo",
+      "action": "Undo",
+      "keys": "Mod+Z"
+    },
+    {
+      "id": "edit.redo",
+      "action": "Redo",
+      "keys": "Mod+Shift+Z"
+    }
+  ],
+  "source": {
+    "url": "https://help.figma.com/hc/en-us"
+  }
+}

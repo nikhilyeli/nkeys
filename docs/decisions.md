@@ -2,6 +2,18 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 2 (catalog) choices
+
+- **Removal entries (new in the schema):** a higher layer can delete a lower one's shortcut with `{ "id": "…", "remove": true }` or `{ "keys": "…", "remove": true }`, e.g. a user hiding a wrong catalog entry.
+- **"Same keys" for merging** means the same combo on every desktop platform (`Mod+T` equals `{ win: "Ctrl+T", mac: "Cmd+T", linux: "Ctrl+T" }`). A partial overlap (same combo on one platform only) keeps both entries; the core lookup then lets the later layer win on that platform.
+- **`singleKeys`:** absent means use the defaults (Space, Tab, F, [, ]); an empty list means no single keys (VS Code). The highest layer that sets it wins.
+- **App match lists are merged** across layers (a user pack can add `Photoshop Beta.exe`); the display name comes from the highest layer.
+- **`unverified: true`** on a binding is a review flag for catalog maintainers; it's dropped when merging. Photoshop entries the v1 plan marked "Confirm" carry it.
+- **`draft: true`** marks a pack not yet checked against vendor docs. Illustrator, VS Code, Blender and Figma (D11) are drafts written from general knowledge; check them before release. A merged pack is a draft only if every layer is.
+- **App ids** are lower-case dotted names (`adobe.photoshop`).
+- **Blender's Space** is Play Animation without hold, so it overrides the default Space hold.
+- **To verify on real installs:** macOS bundle ids for Figma (`com.figma.Desktop`) and Blender (`org.blenderfoundation.blender`), Linux WM_CLASS for VS Code (`code`) and Blender (`Blender`), and Blender's macOS modifier for Loop Cut.
+
 ## 2026-11-30 — Phase 1 (core) interpretations
 
 Choices made where the plan left room. Change any of them by editing this file and the matching test.

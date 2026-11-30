@@ -7,8 +7,8 @@ Settled decisions and findings: docs/decisions.md
 Original brief (history only, do not edit): docs/Photoshop Keystroke Visualizer Build Plan.md
 
 ## Status
-- Phase 0 (scaffold) done on phase-0/scaffold. Phase 1 (core) done on phase-1/core: tracker, classifier, translation, lookup and badge engine with 81 tests. Next: review decisions D1–D14 in docs/PLAN.md §3, then phase 2 (catalog).
-- Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download, phase 1 interpretations of D2/D7).
+- Phase 0 (scaffold) done on phase-0/scaffold. Phase 1 (core) done on phase-1/core. Phase 2 (catalog) done on phase-2/catalog: pack schema (zod), layer merging, PackStore, bundled Photoshop pack + draft Illustrator/VS Code/Blender/Figma packs. Next: review decisions D1–D14 in docs/PLAN.md §3, then phase 3 (overlay window).
+- Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download, phase 1 interpretations of D2/D7, phase 2 pack-format choices).
 
 ## Rules
 - Build one phase from docs/PLAN.md §8 at a time. Stop after its acceptance check and commit.

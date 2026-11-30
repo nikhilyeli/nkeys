@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "draft": true,
+  "app": {
+    "id": "blender.blender",
+    "name": "Blender",
+    "match": {
+      "win": {
+        "exe": [
+          "blender.exe"
+        ]
+      },
+      "mac": {
+        "bundleId": [
+          "org.blenderfoundation.blender"
+        ]
+      },
+      "linux": {
+        "wmClass": [
+          "Blender"
+        ]
+      }
+    }
+  },
+  "singleKeys": [
+    "G",
+    "R",
+    "S",
+    "E",
+    "X",
+    "I",
+    "N",
+    "T",
+    "Tab",
+    "Space"
+  ],
+  "bindings": [
+    {
+      "id": "transform.move",
+      "action": "Move",
+      "keys": "G"
+    },
+    {
+      "id": "transform.rotate",
+      "action": "Rotate",
+      "keys": "R"
+    },
+    {
+      "id": "transform.scale",
+      "action": "Scale",
+      "keys": "S"
+    },
+    {
+      "id": "mesh.extrude",
+      "action": "Extrude",
+      "keys": "E"
+    },
+    {
+      "id": "object.delete",
+      "action": "Delete",
+      "keys": "X"
+    },
+    {
+      "id": "anim.insertKeyframe",
+      "action": "Insert Keyframe",
+      "keys": "I"
+    },
+    {
+      "id": "view.sidebar",
+      "action": "Toggle Sidebar",
+      "keys": "N"
+    },
+    {
+      "id": "view.toolbar",
+      "action": "Toggle Toolbar",
+      "keys": "T"
+    },
+    {
+      "id": "object.editMode",
+      "action": "Toggle Edit Mode",
+      "keys": "Tab"
+    },
+    {
+      "id": "anim.play",
+      "action": "Play Animation",
+      "keys": "Space"
+    },
+    {
+      "id": "object.add",
+      "action": "Add",
+      "keys": "Shift+A"
+    },
+    {
+      "id": "object.duplicate",
+      "action": "Duplicate",
+      "keys": "Shift+D"
+    },
+    {
+      "id": "mesh.loopCut",
+      "action": "Loop Cut",
+      "keys": {
+        "win": "Ctrl+R",
+        "mac": "Ctrl+R",
+        "linux": "Ctrl+R"
+      }
+    },
+    {
+      "id": "edit.undo",
+      "action": "Undo",
+      "keys": "Mod+Z"
+    },
+    {
+      "id": "file.save",
+      "action": "Save",
+      "keys": "Mod+S"
+    }
+  ],
+  "source": {
+    "url": "https://docs.blender.org/manual/en/latest/interface/keymap/blender_default.html"
+  }
+}

@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 1 (core logic)** — key pipeline done and tested; no overlay or keyboard hook yet. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 2 (shortcut catalog)** — key pipeline and shortcut packs done and tested; no overlay or keyboard hook yet. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 | Package | Purpose |
 | --- | --- |
 | `packages/core` | Pure key logic: keymap, tracker, classifier, translation |
-| `packages/catalog` | Shortcut pack schema, validation and layer merging |
+| `packages/catalog` | Shortcut pack schema, validation, layer merging and bundled packs (`packs/*.json`) |
 | `packages/importers` | Parsers for apps' own shortcut files |
 | `packages/desktop` | Electron app (electron-vite) |
 

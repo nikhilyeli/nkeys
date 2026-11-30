@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "draft": true,
+  "app": {
+    "id": "adobe.illustrator",
+    "name": "Adobe Illustrator",
+    "match": {
+      "win": {
+        "exe": [
+          "Illustrator.exe"
+        ]
+      },
+      "mac": {
+        "bundleId": [
+          "com.adobe.illustrator"
+        ]
+      }
+    }
+  },
+  "singleKeys": [
+    "Space",
+    "Tab",
+    "F",
+    "BracketLeft",
+    "BracketRight"
+  ],
+  "bindings": [
+    {
+      "id": "object.group",
+      "action": "Group",
+      "keys": "Mod+G"
+    },
+    {
+      "id": "object.ungroup",
+      "action": "Ungroup",
+      "keys": "Mod+Shift+G"
+    },
+    {
+      "id": "object.lock",
+      "action": "Lock Selection",
+      "keys": "Mod+2"
+    },
+    {
+      "id": "object.hide",
+      "action": "Hide Selection",
+      "keys": "Mod+3"
+    },
+    {
+      "id": "object.clippingMask",
+      "action": "Make Clipping Mask",
+      "keys": "Mod+7"
+    },
+    {
+      "id": "object.compoundPath",
+      "action": "Make Compound Path",
+      "keys": "Mod+8"
+    },
+    {
+      "id": "type.createOutlines",
+      "action": "Create Outlines",
+      "keys": "Mod+Shift+O"
+    },
+    {
+      "id": "view.outline",
+      "action": "Outline / Preview",
+      "keys": "Mod+Y"
+    },
+    {
+      "id": "view.rulers",
+      "action": "Show/Hide Rulers",
+      "keys": "Mod+R"
+    },
+    {
+      "id": "object.transformAgain",
+      "action": "Transform Again",
+      "keys": "Mod+D"
+    },
+    {
+      "id": "edit.undo",
+      "action": "Undo",
+      "keys": "Mod+Z"
+    },
+    {
+      "id": "edit.redo",
+      "action": "Redo",
+      "keys": "Mod+Shift+Z"
+    },
+    {
+      "id": "view.fitArtboard",
+      "action": "Fit Artboard in Window",
+      "keys": "Mod+0"
+    },
+    {
+      "id": "view.actualSize",
+      "action": "Actual Size",
+      "keys": "Mod+1"
+    },
+    {
+      "id": "brush.size.down",
+      "action": "Decrease Brush Size",
+      "keys": "BracketLeft"
+    },
+    {
+      "id": "brush.size.up",
+      "action": "Increase Brush Size",
+      "keys": "BracketRight"
+    },
+    {
+      "id": "view.screenMode",
+      "action": "Change Screen Mode",
+      "keys": "F"
+    },
+    {
+      "id": "view.togglePanels",
+      "action": "Show/Hide Panels",
+      "keys": "Tab"
+    },
+    {
+      "id": "view.hand",
+      "action": "Hand Tool (hold)",
+      "keys": "Space",
+      "hold": true
+    }
+  ],
+  "source": {
+    "url": "https://helpx.adobe.com/illustrator/using/default-keyboard-shortcuts.html"
+  }
+}

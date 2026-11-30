@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "app": {
+    "id": "adobe.photoshop",
+    "name": "Adobe Photoshop",
+    "match": {
+      "win": {
+        "exe": [
+          "Photoshop.exe"
+        ]
+      },
+      "mac": {
+        "bundleId": [
+          "com.adobe.Photoshop"
+        ]
+      }
+    },
+    "versions": ">=25"
+  },
+  "singleKeys": [
+    "Space",
+    "Tab",
+    "F",
+    "BracketLeft",
+    "BracketRight"
+  ],
+  "bindings": [
+    {
+      "id": "layer.duplicate",
+      "action": "Duplicate Layer (New Layer via Copy)",
+      "keys": "Mod+J"
+    },
+    {
+      "id": "layer.viaCut",
+      "action": "New Layer via Cut",
+      "keys": "Mod+Shift+J"
+    },
+    {
+      "id": "edit.freeTransform",
+      "action": "Free Transform",
+      "keys": "Mod+T"
+    },
+    {
+      "id": "select.deselect",
+      "action": "Deselect",
+      "keys": "Mod+D"
+    },
+    {
+      "id": "select.reselect",
+      "action": "Reselect",
+      "keys": "Mod+Shift+D"
+    },
+    {
+      "id": "brush.size.down",
+      "action": "Decrease Brush Size",
+      "keys": "BracketLeft"
+    },
+    {
+      "id": "brush.size.up",
+      "action": "Increase Brush Size",
+      "keys": "BracketRight"
+    },
+    {
+      "id": "brush.hardness.down",
+      "action": "Decrease Brush Hardness",
+      "keys": "Shift+BracketLeft"
+    },
+    {
+      "id": "brush.hardness.up",
+      "action": "Increase Brush Hardness",
+      "keys": "Shift+BracketRight"
+    },
+    {
+      "id": "layer.mergeDown",
+      "action": "Merge Down",
+      "keys": "Mod+E"
+    },
+    {
+      "id": "layer.mergeVisible",
+      "action": "Merge Visible",
+      "keys": "Mod+Shift+E"
+    },
+    {
+      "id": "edit.copyMerged",
+      "action": "Copy Merged",
+      "keys": "Mod+Shift+C"
+    },
+    {
+      "id": "adjust.levels",
+      "action": "Levels",
+      "keys": "Mod+L"
+    },
+    {
+      "id": "adjust.hueSaturation",
+      "action": "Hue/Saturation",
+      "keys": "Mod+U"
+    },
+    {
+      "id": "layer.group",
+      "action": "Group Layers",
+      "keys": "Mod+G"
+    },
+    {
+      "id": "layer.ungroup",
+      "action": "Ungroup Layers",
+      "keys": "Mod+Shift+G"
+    },
+    {
+      "id": "layer.clippingMask",
+      "action": "Create Clipping Mask",
+      "keys": "Mod+Alt+G"
+    },
+    {
+      "id": "edit.undo",
+      "action": "Undo",
+      "keys": "Mod+Z",
+      "unverified": true
+    },
+    {
+      "id": "edit.redo",
+      "action": "Redo",
+      "keys": "Mod+Shift+Z",
+      "unverified": true
+    },
+    {
+      "id": "select.all",
+      "action": "Select All",
+      "keys": "Mod+A",
+      "unverified": true
+    },
+    {
+      "id": "select.inverse",
+      "action": "Inverse Selection",
+      "keys": "Mod+Shift+I",
+      "unverified": true
+    },
+    {
+      "id": "adjust.curves",
+      "action": "Curves",
+      "keys": "Mod+M",
+      "unverified": true
+    },
+    {
+      "id": "adjust.invert",
+      "action": "Invert",
+      "keys": "Mod+I",
+      "unverified": true
+    },
+    {
+      "id": "adjust.desaturate",
+      "action": "Desaturate",
+      "keys": "Mod+Shift+U",
+      "unverified": true
+    },
+    {
+      "id": "file.save",
+      "action": "Save",
+      "keys": "Mod+S",
+      "unverified": true
+    },
+    {
+      "id": "layer.new",
+      "action": "New Layer",
+      "keys": "Mod+Shift+N",
+      "unverified": true
+    },
+    {
+      "id": "view.fitOnScreen",
+      "action": "Fit on Screen",
+      "keys": "Mod+0",
+      "unverified": true
+    },
+    {
+      "id": "view.actualPixels",
+      "action": "100% Zoom",
+      "keys": "Mod+1",
+      "unverified": true
+    },
+    {
+      "id": "edit.fillForeground",
+      "action": "Fill with Foreground Color",
+      "keys": "Alt+Backspace",
+      "unverified": true
+    },
+    {
+      "id": "edit.fillBackground",
+      "action": "Fill with Background Color",
+      "keys": "Mod+Backspace",
+      "unverified": true
+    },
+    {
+      "id": "layer.stampVisible",
+      "action": "Stamp Visible",
+      "keys": "Mod+Alt+Shift+E",
+      "unverified": true
+    },
+    {
+      "id": "view.screenMode",
+      "action": "Change Screen Mode",
+      "keys": "F",
+      "unverified": true
+    },
+    {
+      "id": "view.togglePanels",
+      "action": "Show/Hide Panels",
+      "keys": "Tab",
+      "unverified": true
+    },
+    {
+      "id": "view.hand",
+      "action": "Hand Tool (hold)",
+      "keys": "Space",
+      "hold": true,
+      "unverified": true
+    }
+  ],
+  "source": {
+    "url": "https://helpx.adobe.com/content/dam/help/en/photoshop/using/default-keyboard-shortcuts/photoshop-keyboard-shortcuts.pdf",
+    "checked": "2026-11-29"
+  }
+}

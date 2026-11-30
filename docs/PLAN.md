@@ -143,6 +143,8 @@ Lowest to highest. A later layer replaces a binding with the same `id`, or the s
 
 Invalid entries are skipped with a warning in the tray's "Pack status" view; one bad entry never drops a whole pack.
 
+A higher layer can delete a lower layer's binding with `{ "id": "…", "remove": true }` or `{ "keys": "…", "remove": true }`. Bindings may carry `unverified: true` (review flag) and packs `draft: true`. See docs/decisions.md (phase 2).
+
 ### 6.3 Updating from app sources (importers)
 
 Each importer is a pure function `(fileContents) → Pack` with fixture tests, plus a small main-process watcher that finds the file and re-imports on change.
