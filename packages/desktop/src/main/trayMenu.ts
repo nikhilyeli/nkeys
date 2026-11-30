@@ -1,4 +1,6 @@
+import type { DisplayMode } from '@nkeys/core';
 import type { MenuItemConstructorOptions } from 'electron';
+import { ACCENTS, type Accent, type Theme } from '../shared/config';
 import type { PackChoice } from './packSelector';
 
 /** Pure tray menu template. Pause, display picker and settings join it in phase 9. */
@@ -17,12 +19,18 @@ export interface TrayState {
   readonly status: string;
   /** Name of the pack labelling shortcuts right now, if any. */
   readonly activeAppName?: string | undefined;
+  readonly displayMode: DisplayMode;
+  readonly theme: Theme;
+  readonly accent: Accent;
 }
 
 export interface TrayActions {
   choose(choice: PackChoice): void;
   /** Pick an app's own shortcut file (VS Code keybindings.json, Blender keymap export). */
   importFile(): void;
+  setDisplayMode(mode: DisplayMode): void;
+  setTheme(theme: Theme): void;
+  setAccent(accent: Accent): void;
   quit(): void;
 }
 
@@ -37,7 +45,27 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     { type: 'separator' },
   ];
   const quit: MenuItemConstructorOptions = { label: 'Quit nKeys', click: () => actions.quit() };
-  if (state.mode === 'demo') return [...header, quit];
+  const radio = (label: string, checked: boolean, click: () => void): MenuItemConstructorOptions => ({ label, type: 'radio', checked, click });
+  const capitalise = (s: string): string => s[0]?.toUpperCase() + s.slice(1);
+  const themeMenu: MenuItemConstructorOptions = {
+    label: 'Theme',
+    submenu: [
+      radio('Match system', state.theme === 'auto', () => actions.setTheme('auto')),
+      radio('Light', state.theme === 'light', () => actions.setTheme('light')),
+      radio('Dark', state.theme === 'dark', () => actions.setTheme('dark')),
+      { type: 'separator' },
+      ...ACCENTS.map((a) => radio(capitalise(a), state.accent === a, () => actions.setAccent(a))),
+    ],
+  };
+  if (state.mode === 'demo') return [...header, themeMenu, { type: 'separator' }, quit];
+
+  const showMenu: MenuItemConstructorOptions = {
+    label: 'Show',
+    submenu: [
+      radio('Shortcuts only', state.displayMode === 'shortcuts', () => actions.setDisplayMode('shortcuts')),
+      radio('Every key press', state.displayMode === 'all', () => actions.setDisplayMode('all')),
+    ],
+  };
 
   const packItems: MenuItemConstructorOptions[] = [
     {
@@ -68,6 +96,8 @@ export function trayMenuTemplate(state: TrayState, actions: TrayActions): MenuIt
     ...header,
     { label: 'Shortcut pack', submenu: packItems },
     { label: 'Import shortcuts…', click: () => actions.importFile() },
+    showMenu,
+    themeMenu,
     { type: 'separator' },
     quit,
   ];

@@ -146,3 +146,67 @@ describe('Engine', () => {
     expect(run(e, [down('Ctrl', 0), down('AltRight', 0), down('Q', 1), up('Q', 2), up('AltRight', 3), up('Ctrl', 3)])).toEqual([]);
   });
 });
+
+describe('Engine — all-keys display mode (D22)', () => {
+  const type = (e: Engine, text: string, start: number): BadgeModel[] => {
+    const out: BadgeModel[] = [];
+    let t = start;
+    for (const ch of text) {
+      const upper = ch !== ch.toLowerCase();
+      const key = (ch === ' ' ? 'Space' : ch.toUpperCase()) as 'A';
+      if (upper) out.push(...e.handle(down('Shift', t++)));
+      out.push(...e.handle(down(key, t++)), ...e.handle(up(key, t++)));
+      if (upper) out.push(...e.handle(up('Shift', t++)));
+      t += 60;
+    }
+    return out;
+  };
+
+  it('is off by default: typing shows nothing', () => {
+    const e = new Engine({ platform: 'win' });
+    expect(type(e, 'hello', 0)).toEqual([]);
+  });
+
+  it('collects typing into one typing card with the text', () => {
+    const e = new Engine({ platform: 'win', displayMode: 'all' });
+    const out = type(e, 'Hi there', 0);
+    const last = out.at(-1);
+    expect(last).toMatchObject({ combo: 'typing', typed: 'Hi there' });
+    expect(new Set(out.map((b) => b.id)).size).toBe(1);
+    expect(last?.columns).toEqual({ win: ['Hi there'], mac: ['Hi there'], linux: ['Hi there'] });
+  });
+
+  it('keeps shortcuts as labelled cards while typing', () => {
+    const e = new Engine({ platform: 'win', displayMode: 'all' });
+    e.setPack(photoshop);
+    type(e, 'ab', 0);
+    const [shortcut] = run(e, chord(['Ctrl', 'J'], 500));
+    expect(shortcut).toMatchObject({ action: 'Duplicate Layer' });
+    expect(shortcut).not.toHaveProperty('typed');
+  });
+
+  it('shows other plain keys (Enter, F5, Backspace) as keycap cards', () => {
+    const e = new Engine({ platform: 'win', displayMode: 'all' });
+    expect(run(e, chord(['Enter'], 0))[0]).toMatchObject({ combo: 'Enter', columns: { win: ['Enter'], mac: ['↩'] } });
+    expect(run(e, chord(['F5'], 5_000))[0]).toMatchObject({ combo: 'F5' });
+  });
+
+  it('starts a new typing card after the hold expires, keeping only recent text', () => {
+    const e = new Engine({ platform: 'win', displayMode: 'all' });
+    const first = type(e, 'abc', 0).at(-1);
+    const second = type(e, 'xyz', 5_000).at(-1);
+    expect(second?.id).not.toBe(first?.id);
+    expect(second?.typed).toBe('xyz');
+    const long = type(e, 'the quick brown fox jumps over it', 10_000).at(-1);
+    expect(long?.typed).toBe('the quick brown fox jumps over it'.slice(-30));
+    expect((long?.typed ?? '').length).toBeLessThanOrEqual(30);
+  });
+
+  it('can be switched at runtime', () => {
+    const e = new Engine({ platform: 'win' });
+    e.setDisplayMode('all');
+    expect(type(e, 'ok', 0).at(-1)?.typed).toBe('ok');
+    e.setDisplayMode('shortcuts');
+    expect(type(e, 'no', 5_000)).toEqual([]);
+  });
+});

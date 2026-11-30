@@ -1,8 +1,8 @@
 import { Classifier, DEFAULT_SINGLE_KEYS, type ClassifierOptions, type ClassifyContext } from './classify.ts';
-import type { KeyName } from './keymap.ts';
+import { isPrintableKey, typedChar, type KeyName } from './keymap.ts';
 import { columnsFor, type BadgeColumns, type ResolvedBinding, type ShortcutLookup } from './resolve.ts';
 import { KeyTracker, type KeyPress, type KeyRelease } from './tracker.ts';
-import { comboId, type Combo } from './translate.ts';
+import { comboId, makeCombo, neutralFromPhysical, type Combo } from './translate.ts';
 import type { Platform, RawKeyEvent } from './types.ts';
 
 /** What the renderer draws (PLAN §4). One card per combo. */
@@ -19,7 +19,15 @@ export interface BadgeModel {
   readonly held: boolean;
   /** Time of the last change; the renderer's hold timer runs from here. */
   readonly time: number;
+  /** All-keys mode only: the recent text typed (US layout), shown instead of keycaps. */
+  readonly typed?: string;
 }
+
+/** Shortcuts only (default) or every key press, with typing collected into one card (D22). */
+export type DisplayMode = 'shortcuts' | 'all';
+
+const TYPING_ID = 'typing';
+const MAX_TYPED = 30;
 
 export interface ActivePack {
   readonly app?: string;
@@ -32,6 +40,8 @@ export interface EngineOptions extends ClassifierOptions {
   readonly holdMs?: number;
   /** Most cards visible at once; the oldest is dropped. Default 3. */
   readonly maxBadges?: number;
+  /** Default 'shortcuts'. */
+  readonly displayMode?: DisplayMode;
 }
 
 interface VisibleBadge {
@@ -54,13 +64,23 @@ export class Engine {
   #pack: ActivePack | null = null;
   #context: ClassifyContext;
   #nextId = 1;
+  #displayMode: DisplayMode;
 
   constructor(options: EngineOptions) {
     this.#platform = options.platform;
     this.#holdMs = options.holdMs ?? 2_000;
     this.#maxBadges = options.maxBadges ?? 3;
     this.#classifier = new Classifier(options);
+    this.#displayMode = options.displayMode ?? 'shortcuts';
     this.#context = this.#makeContext();
+  }
+
+  setDisplayMode(mode: DisplayMode): void {
+    this.#displayMode = mode;
+  }
+
+  get displayMode(): DisplayMode {
+    return this.#displayMode;
   }
 
   setPack(pack: ActivePack | null): void {
@@ -87,10 +107,36 @@ export class Engine {
 
   #press(press: KeyPress): BadgeModel[] {
     const decision = this.#classifier.classify(press, this.#context);
-    if (!decision.show) return [];
+    if (decision.show) return this.#showCombo(decision.combo, press);
+    if (this.#displayMode !== 'all' || decision.reason === 'altgr') return [];
 
+    const shiftOnly = press.mods.every((m) => m === 'Shift' || m === 'ShiftRight');
+    if (shiftOnly && isPrintableKey(press.key)) return this.#type(press);
+    // Held Ctrl/Cmd/Alt combos still show once; plain keys (Backspace, arrows) count up.
+    if (press.repeat && !shiftOnly) return [];
+    return this.#showCombo(makeCombo(neutralFromPhysical(press.mods, this.#platform), press.key), press);
+  }
+
+  /** All-keys mode: append typed text to the single typing card. */
+  #type(press: KeyPress): BadgeModel[] {
+    const char = typedChar(press.key, press.mods.length > 0);
+    if (char === undefined) return [];
     this.#expire(press.time);
-    const { combo } = decision;
+    const existing = this.#visible.get(TYPING_ID);
+    const typed = ((existing?.model.typed ?? '') + char).slice(-MAX_TYPED);
+    const columns = { win: [typed], mac: [typed], linux: [typed] };
+    if (existing) {
+      this.#visible.delete(TYPING_ID);
+      this.#visible.set(TYPING_ID, existing);
+      return [this.#update(existing, { typed, columns, time: press.time }, undefined)];
+    }
+    const model: BadgeModel = { id: `b${this.#nextId++}`, combo: TYPING_ID, columns, repeat: 1, held: false, time: press.time, typed };
+    this.#add(TYPING_ID, { model, holdKey: undefined });
+    return [model];
+  }
+
+  #showCombo(combo: Combo, press: KeyPress): BadgeModel[] {
+    this.#expire(press.time);
     const id = comboId(combo);
     const resolved = this.#pack?.lookup.find(combo, this.#platform);
     const holds = this.#holds(combo, resolved);
@@ -109,13 +155,17 @@ export class Engine {
     }
 
     const model = this.#newModel(id, combo, resolved, holds, press.time);
-    this.#visible.set(id, { model, holdKey: holds ? press.key : undefined });
+    this.#add(id, { model, holdKey: holds ? press.key : undefined });
+    return [model];
+  }
+
+  #add(id: string, badge: VisibleBadge): void {
+    this.#visible.set(id, badge);
     while (this.#visible.size > this.#maxBadges) {
       const oldest = this.#visible.keys().next().value;
       if (oldest === undefined) break;
       this.#visible.delete(oldest);
     }
-    return [model];
   }
 
   #release(release: KeyRelease): BadgeModel[] {
@@ -148,7 +198,11 @@ export class Engine {
     };
   }
 
-  #update(badge: VisibleBadge, patch: Partial<Pick<BadgeModel, 'repeat' | 'held' | 'time'>>, holdKey: KeyName | undefined): BadgeModel {
+  #update(
+    badge: VisibleBadge,
+    patch: Partial<Pick<BadgeModel, 'repeat' | 'held' | 'time' | 'typed' | 'columns'>>,
+    holdKey: KeyName | undefined,
+  ): BadgeModel {
     badge.model = { ...badge.model, ...patch };
     badge.holdKey = holdKey;
     return badge.model;

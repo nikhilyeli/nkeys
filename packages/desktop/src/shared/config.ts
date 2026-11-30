@@ -1,5 +1,13 @@
 import { PLATFORMS, isPlatform, type Platform } from '@nkeys/core';
 
+/** Light, Dark, or follow the OS (default; D15). */
+export const THEMES = ['auto', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Colour presets for accents (held border, ×N, highlights). */
+export const ACCENTS = ['blue', 'violet', 'green', 'amber', 'rose', 'graphite'] as const;
+export type Accent = (typeof ACCENTS)[number];
+
 /** How the overlay draws badges. Sent from main to renderer; persisted by the settings in phase 9. */
 export interface OverlayConfig {
   /** Platform columns to show (D13). Linux is hidden on a card when it matches Windows. */
@@ -11,6 +19,10 @@ export interface OverlayConfig {
   readonly maxCards: number;
   /** Show the app name on each card. */
   readonly showApp: boolean;
+  readonly theme: Theme;
+  readonly accent: Accent;
+  /** Card background opacity, 0.5–1. */
+  readonly opacity: number;
 }
 
 export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
@@ -20,6 +32,9 @@ export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
   enterMs: 140,
   maxCards: 3,
   showApp: false,
+  theme: 'auto',
+  accent: 'blue',
+  opacity: 0.94,
 };
 
 function canonicalColumns(values: readonly unknown[]): Platform[] | undefined {
@@ -49,5 +64,17 @@ export function sanitizeConfig(input: unknown): OverlayConfig {
     enterMs: clamp(raw['enterMs'], 0, 1_000, d.enterMs),
     maxCards: clamp(raw['maxCards'], 1, 5, d.maxCards),
     showApp: typeof raw['showApp'] === 'boolean' ? raw['showApp'] : d.showApp,
+    theme: oneOf(THEMES, raw['theme'], d.theme),
+    accent: oneOf(ACCENTS, raw['accent'], d.accent),
+    opacity: typeof raw['opacity'] === 'number' && Number.isFinite(raw['opacity']) ? Math.min(1, Math.max(0.5, Math.round(raw['opacity'] * 100) / 100)) : d.opacity,
   };
+}
+
+function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
+  return typeof value === 'string' && (options as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+/** Attributes for the overlay's <html>: no `theme` means "auto", left to prefers-color-scheme. */
+export function themeAttributes(config: OverlayConfig): { theme?: 'light' | 'dark'; accent: Accent; opacity: string } {
+  return { ...(config.theme === 'auto' ? {} : { theme: config.theme }), accent: config.accent, opacity: String(config.opacity) };
 }

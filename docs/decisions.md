@@ -2,6 +2,15 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 7a (themes and key display) choices
+
+- **Themes (D15):** CSS colour tokens; dark by default, light when the OS is light and the theme is "Match system" (the default), or forced Light/Dark. Six colour presets (Blue, Violet, Green, Amber, Rose, Graphite) set the accent; card opacity 0.5–1. Electron follows the OS appearance, so "Match system" switches live.
+- **One row when keys match (D13):** if every visible platform has the same keycaps (`]`, `Space`, `F5`), the card shows one unlabelled row; otherwise labelled columns. A platform with no equivalent ("–") is never merged.
+- **Every key press (D22):** off by default. When on, shortcuts still get labelled cards; plain typing (printable keys with at most Shift) collects into one typing card showing the last 30 characters on a US layout; other plain keys (Enter, F5, Backspace, arrows) show as keycap cards and count up when held. A sentence starting with a pack's single key (e.g. "f" in Photoshop) may show that shortcut first, as the typing-burst rule (D2) only kicks in from the second key. Typed text is only held for display and fades with the card; it is never logged or saved.
+- **Tray:** **Show** (Shortcuts only / Every key press) and **Theme** (Match system / Light / Dark + colours) submenus; Theme is also in demo mode.
+- **Saved settings (early, minimal):** theme, colour, display mode and pinned pack are saved in `userData/settings.json` so tray choices survive restarts. Flags (`--theme`, `--accent`, `--all-keys`, `--columns`, `--show-app`, `--pack`) override them for one session; a tray change drops the matching override and is saved. The settings window (phase 9) builds on this file.
+- **Screenshots** are now captured in both themes: `docs/screenshots/dark/` and `docs/screenshots/light/`, including two every-key scenes.
+
 ## 2026-11-30 — User decisions: themes, key display, shortcut manager, directory
 
 - **D13 decided:** one keycap row when Windows and macOS (and Linux, if shown) have identical keys; labelled columns only when they differ.

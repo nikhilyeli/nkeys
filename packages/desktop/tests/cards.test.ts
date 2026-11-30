@@ -68,6 +68,51 @@ describe('cardView — labels for every column', () => {
   });
 });
 
+describe('cardView — one row when platforms match (D13)', () => {
+  const bracket = badge({ combo: 'BracketRight', columns: { win: [']'], mac: [']'], linux: [']'] }, action: 'Increase Brush Size' });
+
+  it('shows a single unlabelled row when Windows and macOS keys are identical', () => {
+    expect(cardView(bracket, DEFAULT_OVERLAY_CONFIG).columns).toEqual([{ platform: 'all', keys: [']'] }]);
+    expect(cardView(bracket, ALL).columns).toEqual([{ platform: 'all', keys: [']'] }]);
+  });
+
+  it('keeps labelled columns when any visible platform differs', () => {
+    expect(cardView(badge(), DEFAULT_OVERLAY_CONFIG).columns.map((c) => c.platform)).toEqual(['win', 'mac']);
+    expect(cardView(formatDoc, ALL).columns.map((c) => c.platform)).toEqual(['win', 'mac', 'linux']);
+  });
+
+  it('never merges a "no equivalent" column', () => {
+    const view = cardView(badge({ columns: { win: null, mac: null, linux: null } }), DEFAULT_OVERLAY_CONFIG);
+    expect(view.columns.map((c) => c.platform)).toEqual(['win', 'mac']);
+  });
+
+  it('renders a single row without platform labels', () => {
+    const el = document.createElement('section');
+    renderCard(document, cardView(bracket, DEFAULT_OVERLAY_CONFIG), el);
+    expect(el.querySelectorAll('.col')).toHaveLength(1);
+    expect(el.querySelector('.platform')).toBeNull();
+    expect(el.querySelector('.divider')).toBeNull();
+    expect(el.getAttribute('aria-label')).toBe(']: Increase Brush Size');
+  });
+});
+
+describe('cardView — typing card (D22)', () => {
+  const typing = badge({ combo: 'typing', columns: { win: ['Hi <b>'], mac: ['Hi <b>'], linux: ['Hi <b>'] }, typed: 'Hi <b>' });
+
+  it('shows the typed text instead of keycaps', () => {
+    const { action: _a, ...noAction } = typing;
+    const view = cardView(noAction, DEFAULT_OVERLAY_CONFIG);
+    expect(view).toMatchObject({ typed: 'Hi <b>', columns: [] });
+    const el = document.createElement('section');
+    renderCard(document, view, el);
+    expect(el.querySelector('.typed')?.textContent).toBe('Hi <b>');
+    expect(el.querySelector('b')).toBeNull();
+    expect(el.querySelectorAll('kbd')).toHaveLength(0);
+    expect(el.classList.contains('typing')).toBe(true);
+    expect(el.getAttribute('aria-label')).toBe('Typed: Hi <b>');
+  });
+});
+
 describe('renderCard', () => {
   it('renders keycaps, divider, action and repeat', () => {
     const el = document.createElement('section');

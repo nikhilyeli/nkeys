@@ -47,3 +47,19 @@ describe('keymap', () => {
     expect(isKeyName('j')).toBe(false);
   });
 });
+
+describe('typedChar (US layout)', () => {
+  it('types letters, digits and punctuation, with Shift', async () => {
+    const { typedChar } = await import('../src/keymap.ts');
+    expect(typedChar('A', false)).toBe('a');
+    expect(typedChar('A', true)).toBe('A');
+    expect(typedChar('1', true)).toBe('!');
+    expect(typedChar('0', true)).toBe(')');
+    expect(typedChar('Minus', true)).toBe('_');
+    expect(typedChar('Quote', false)).toBe("'");
+    expect(typedChar('Space', false)).toBe(' ');
+    expect(typedChar('Numpad7', false)).toBe('7');
+    expect(typedChar('NumpadAdd', false)).toBe('+');
+    expect(typedChar('Enter', false)).toBeUndefined();
+  });
+});

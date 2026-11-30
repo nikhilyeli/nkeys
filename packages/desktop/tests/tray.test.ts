@@ -13,10 +13,13 @@ const state = (over: Partial<TrayState> = {}): TrayState => ({
   packs,
   status: 'Listening',
   activeAppName: 'Adobe Photoshop',
+  displayMode: 'shortcuts',
+  theme: 'auto',
+  accent: 'blue',
   ...over,
 });
 
-const actions = () => ({ choose: vi.fn(), quit: vi.fn(), importFile: vi.fn() });
+const actions = () => ({ choose: vi.fn(), quit: vi.fn(), importFile: vi.fn(), setDisplayMode: vi.fn(), setTheme: vi.fn(), setAccent: vi.fn() });
 type Item = ReturnType<typeof trayMenuTemplate>[number];
 const find = (items: readonly Item[], label: string): Item | undefined => items.find((i) => i.label === label);
 const packMenu = (items: readonly Item[]) => (find(items, 'Shortcut pack')?.submenu ?? []) as Item[];
@@ -30,6 +33,8 @@ describe('trayMenuTemplate', () => {
       'separator',
       'Shortcut pack',
       'Import shortcuts…',
+      'Show',
+      'Theme',
       'separator',
       'Quit nKeys',
     ]);
@@ -80,10 +85,44 @@ describe('trayMenuTemplate', () => {
     expect(a.quit).toHaveBeenCalledOnce();
   });
 
+  it('Show offers shortcuts only (default) or every key press (D22)', () => {
+    const a = actions();
+    const show = (find(trayMenuTemplate(state(), a), 'Show')?.submenu ?? []) as Item[];
+    expect(show.map((i) => [i.label, i.checked])).toEqual([
+      ['Shortcuts only', true],
+      ['Every key press', false],
+    ]);
+    (show[1]?.click as () => void)();
+    expect(a.setDisplayMode).toHaveBeenCalledWith('all');
+  });
+
+  it('Theme offers match-system (default), light, dark and colour presets (D15)', () => {
+    const a = actions();
+    const theme = (find(trayMenuTemplate(state({ accent: 'green' }), a), 'Theme')?.submenu ?? []) as Item[];
+    expect(theme.map((i) => i.label ?? i.type)).toEqual([
+      'Match system',
+      'Light',
+      'Dark',
+      'separator',
+      'Blue',
+      'Violet',
+      'Green',
+      'Amber',
+      'Rose',
+      'Graphite',
+    ]);
+    expect(theme.filter((i) => i.checked).map((i) => i.label)).toEqual(['Match system', 'Green']);
+    (find(theme, 'Dark')?.click as () => void)();
+    (find(theme, 'Rose')?.click as () => void)();
+    expect(a.setTheme).toHaveBeenCalledWith('dark');
+    expect(a.setAccent).toHaveBeenCalledWith('rose');
+  });
+
   it('demo mode has no pack picker', () => {
     const items = trayMenuTemplate(state({ mode: 'demo', status: 'Demo' }), actions());
     expect(find(items, 'Shortcut pack')).toBeUndefined();
     expect(find(items, 'Import shortcuts…')).toBeUndefined();
+    expect(find(items, 'Theme')).toBeDefined();
     expect(find(items, 'Quit nKeys')).toBeDefined();
   });
 });

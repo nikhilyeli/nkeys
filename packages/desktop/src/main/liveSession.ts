@@ -1,5 +1,5 @@
 import type { PackStore } from '@nkeys/catalog';
-import { Engine, type BadgeModel, type Platform } from '@nkeys/core';
+import { Engine, type BadgeModel, type DisplayMode, type Platform } from '@nkeys/core';
 
 export interface LiveSessionOptions {
   readonly platform: Platform;
@@ -9,6 +9,8 @@ export interface LiveSessionOptions {
   readonly send: (badge: BadgeModel) => void;
   /** Monotonic milliseconds; injectable for tests. */
   readonly now?: () => number;
+  /** Shortcuts only (default) or every key press (D22). */
+  readonly displayMode?: DisplayMode;
 }
 
 /**
@@ -25,11 +27,15 @@ export class LiveSession {
   #badgesSent = 0;
 
   constructor(options: LiveSessionOptions) {
-    this.#engine = new Engine({ platform: options.platform });
+    this.#engine = new Engine({ platform: options.platform, displayMode: options.displayMode ?? 'shortcuts' });
     this.#store = options.store;
     this.#send = options.send;
     this.#now = options.now ?? (() => performance.now());
     this.setPack(options.packId);
+  }
+
+  setDisplayMode(mode: DisplayMode): void {
+    this.#engine.setDisplayMode(mode);
   }
 
   setPack(packId: string | null): void {

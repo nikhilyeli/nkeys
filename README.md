@@ -2,13 +2,15 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 7 (importers)** — labels follow the focused app and your own VS Code / Blender shortcuts; Photoshop import is next. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 7a (themes)** — light, dark or match-system themes with colour presets, one keycap row when Windows and macOS match, and an optional every-key mode. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
-![Demo: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size"](docs/screenshots/03-brush-size-repeat.png)
+![Dark theme: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size", shown as one keycap row](docs/screenshots/dark/03-brush-size-repeat.png)
 
-![Demo: VS Code Format Document with different keys on Windows, macOS and Linux](docs/screenshots/08-vscode-format-document.png)
+![Light theme: VS Code Format Document with different keys on Windows, macOS and Linux](docs/screenshots/light/08-vscode-format-document.png)
 
-More in [docs/screenshots](docs/screenshots). Quit from the tray icon, or with Ctrl+C in its terminal.
+![Every-key mode: typed text in one card, then Enter](docs/screenshots/dark/11-every-key-enter.png)
+
+More in [docs/screenshots/dark](docs/screenshots/dark) and [docs/screenshots/light](docs/screenshots/light). Quit from the tray icon, or with Ctrl+C in its terminal.
 
 ## Requirements
 
@@ -30,13 +32,15 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 | --- | --- |
 | `npm run dev` | Start nKeys with the keyboard hook; labels follow the focused app |
 | `npm run demo` | Overlay replays sample Photoshop shortcuts (no keyboard hook needed) |
-| `npm run screenshots` | Run the demo once and save a PNG per scene to `docs/screenshots/` |
+| `npm run screenshots` | Run the demo once per theme and save a PNG per scene to `docs/screenshots/dark` and `light` |
 | `npm test` | Unit tests (Vitest) for all packages |
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm run lint` | ESLint, including the "pure package" import rules |
 | `npm run build` | Compile main, preload and renderer into `packages/desktop/out` |
 
-## Options (until the settings window in phase 9)
+## Options
+
+The tray menu has **Show** (shortcuts only / every key press) and **Theme** (match system / light / dark, plus colours); choices are saved. These flags override the saved settings for one session:
 
 Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,linux --show-app`.
 
@@ -44,6 +48,9 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | --- | --- |
 | `--columns=win,mac,linux` | Platform columns to show (default `win,mac`). Linux hides itself when it matches Windows. |
 | `--show-app` | Show the app name on each card |
+| `--theme=auto\|light\|dark` | Theme (default: match the system) |
+| `--accent=blue\|violet\|green\|amber\|rose\|graphite` | Colour preset |
+| `--all-keys` | Show every key press, not just shortcuts |
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
 

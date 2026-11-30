@@ -44,6 +44,10 @@ export function startDemo(options: DemoOptions): DemoRun {
           engine.setPack(options.store.active(step.pack) ?? null);
           return;
         }
+        if ('mode' in step) {
+          engine.setDisplayMode(step.mode);
+          return;
+        }
         for (const badge of engine.handle({ ...step.event, time: start + step.at })) options.send(badge);
       });
     }

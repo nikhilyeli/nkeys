@@ -6,8 +6,9 @@ import type { OverlayConfig } from '../shared/config';
 const PLATFORM_TITLE: Record<Platform, string> = { win: 'Windows', mac: 'macOS', linux: 'Linux' };
 
 export interface ColumnView {
-  readonly platform: Platform;
-  readonly title: string;
+  /** `all`: every visible platform has these keys, shown once without a label (D13). */
+  readonly platform: Platform | 'all';
+  readonly title?: string;
   /** Keycap labels, or null when the platform has no equivalent (D7). */
   readonly keys: readonly string[] | null;
 }
@@ -20,6 +21,8 @@ export interface CardView {
   readonly repeat?: number;
   readonly held: boolean;
   readonly unknown: boolean;
+  /** All-keys mode typing card: the text, shown instead of keycaps (D22). */
+  readonly typed?: string;
 }
 
 const sameKeys = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
@@ -32,12 +35,16 @@ export function visibleColumns(badge: BadgeModel, columns: readonly Platform[]):
 }
 
 export function cardView(badge: BadgeModel, config: OverlayConfig): CardView {
+  if (badge.typed !== undefined) {
+    return { columns: [], typed: badge.typed, held: false, unknown: false };
+  }
+  const platforms = visibleColumns(badge, config.columns);
+  const first = platforms[0] ? badge.columns[platforms[0]] : null;
+  const identical = platforms.length > 1 && first !== null && platforms.every((p) => sameKeys(badge.columns[p], first));
   return {
-    columns: visibleColumns(badge, config.columns).map((platform) => ({
-      platform,
-      title: PLATFORM_TITLE[platform],
-      keys: badge.columns[platform],
-    })),
+    columns: identical
+      ? [{ platform: 'all', keys: first }]
+      : platforms.map((platform) => ({ platform, title: PLATFORM_TITLE[platform], keys: badge.columns[platform] })),
     ...(badge.action !== undefined ? { action: badge.action } : {}),
     ...(config.showApp && badge.app !== undefined ? { app: badge.app } : {}),
     ...(badge.repeat > 1 ? { repeat: badge.repeat } : {}),
@@ -54,7 +61,10 @@ function node<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, clas
 }
 
 function ariaLabel(view: CardView): string {
-  const cols = view.columns.map((c) => `${c.title} ${c.keys ? c.keys.join('+') : 'none'}`).join(', ');
+  if (view.typed !== undefined) return `Typed: ${view.typed}`;
+  const cols = view.columns
+    .map((c) => `${c.title !== undefined ? `${c.title} ` : ''}${c.keys ? c.keys.join('+') : 'none'}`)
+    .join(', ');
   return view.action !== undefined ? `${cols}: ${view.action}` : cols;
 }
 
@@ -64,7 +74,7 @@ export function renderCard(doc: Document, view: CardView, into: HTMLElement): vo
   view.columns.forEach((column, i) => {
     if (i > 0) row.append(node(doc, 'span', 'divider'));
     const col = node(doc, 'div', `col col-${column.platform}`);
-    col.append(node(doc, 'span', 'platform', column.title));
+    if (column.title !== undefined) col.append(node(doc, 'span', 'platform', column.title));
     const caps = node(doc, 'div', 'caps');
     if (column.keys === null) {
       caps.append(node(doc, 'span', 'none', '–'));
@@ -78,7 +88,7 @@ export function renderCard(doc: Document, view: CardView, into: HTMLElement): vo
     row.append(col);
   });
 
-  const parts: HTMLElement[] = [row];
+  const parts: HTMLElement[] = view.typed !== undefined ? [node(doc, 'div', 'typed', view.typed)] : [row];
   if (view.action !== undefined) parts.push(node(doc, 'div', 'action', view.action));
   if (view.app !== undefined) parts.push(node(doc, 'div', 'app', view.app));
   if (view.repeat !== undefined) parts.push(node(doc, 'span', 'repeat', `×${view.repeat}`));
@@ -86,6 +96,7 @@ export function renderCard(doc: Document, view: CardView, into: HTMLElement): vo
 
   into.classList.toggle('held', view.held);
   into.classList.toggle('unknown', view.unknown);
+  into.classList.toggle('typing', view.typed !== undefined);
   into.setAttribute('aria-label', ariaLabel(view));
 }
 

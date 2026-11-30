@@ -1,4 +1,4 @@
-import { KEYCODES, type KeyName, type Platform, type RawKeyEvent } from '@nkeys/core';
+import { KEYCODES, type DisplayMode, type KeyName, type Platform, type RawKeyEvent } from '@nkeys/core';
 
 /** Demo mode replays a short session without the keyboard hook (PLAN §3 additions). */
 export const DEMO_APP_ID = 'adobe.photoshop';
@@ -13,6 +13,11 @@ export type DemoStep =
       readonly at: number;
       /** Switch the active pack, as the focused-app detector will in phase 6. */
       readonly pack: string;
+    }
+  | {
+      readonly at: number;
+      /** Switch between shortcuts-only and every key press (D22). */
+      readonly mode: DisplayMode;
     };
 
 export interface DemoShot {
@@ -65,6 +70,21 @@ export function demoScript(platform: Platform): DemoScript {
   else chord(11_200, 'Shift', 'Alt', 'F'); // Format Document
   chord(11_800, 'Ctrl', 'Backquote'); // Toggle Terminal: Ctrl+` everywhere, ⌃` on macOS
 
+  // Every key press (D22): typing collects into one card, Enter shows as a keycap
+  steps.push({ at: 13_000, mode: 'all' });
+  let t = 15_000;
+  for (const ch of 'Hello nKeys') {
+    const name = (ch === ' ' ? 'Space' : ch.toUpperCase()) as KeyName;
+    const upper = ch !== ch.toLowerCase();
+    if (upper) key('down', 'Shift', t++);
+    key('down', name, t++);
+    key('up', name, (t += 30));
+    if (upper) key('up', 'Shift', t++);
+    t += 90;
+  }
+  chord(t + 200, 'Enter');
+  steps.push({ at: 18_500, mode: 'shortcuts' });
+
   steps.sort((a, b) => a.at - b.at);
 
   return {
@@ -79,7 +99,9 @@ export function demoScript(platform: Platform): DemoScript {
       { at: 9_800, name: '07-unknown-shortcut' },
       { at: 11_600, name: '08-vscode-format-document' },
       { at: 12_200, name: '09-vscode-toggle-terminal' },
+      { at: 16_400, name: '10-every-key-typing' },
+      { at: 16_800, name: '11-every-key-enter' },
     ],
-    loopMs: 14_500,
+    loopMs: 19_000,
   };
 }

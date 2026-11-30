@@ -13,6 +13,10 @@ function play(platform: Platform): BadgeModel[] {
       engine.setPack(store.active(s.pack) ?? null);
       return [];
     }
+    if ('mode' in s) {
+      engine.setDisplayMode(s.mode);
+      return [];
+    }
     return engine.handle({ ...s.event, time: s.at });
   });
 }
@@ -34,6 +38,8 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
       '(Mod+Q)',
       'Format Document',
       'Toggle Terminal',
+      ...Array.from({ length: 11 }, () => '(typing)'),
+      '(Enter)',
     ]);
   });
 
@@ -59,6 +65,12 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
       mac: ['⌃', '`'],
       linux: ['Ctrl', '`'],
     });
+  });
+
+  it('types "Hello nKeys" into one typing card in every-key mode', () => {
+    const typing = badges.filter((b) => b.combo === 'typing');
+    expect(typing.at(-1)?.typed).toBe('Hello nKeys');
+    expect(new Set(typing.map((b) => b.id)).size).toBe(1);
   });
 
   it('uses the same neutral combos on every platform', () => {

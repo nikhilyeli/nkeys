@@ -1,10 +1,10 @@
 import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
-import type { Platform } from '@nkeys/core';
+import type { DisplayMode, Platform } from '@nkeys/core';
 import { app, dialog, powerMonitor } from 'electron';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { DEFAULT_OVERLAY_CONFIG, parseColumns, type OverlayConfig } from '../shared/config';
+import { ACCENTS, THEMES, parseColumns, type Accent, type OverlayConfig, type Theme } from '../shared/config';
 import { ActiveAppWatcher } from './activeApp';
 import { startDemo } from './demo';
 import { FileWatcher, nodeIo } from './fileWatcher';
@@ -14,6 +14,7 @@ import { ImportManager, defaultImportSources } from './imports';
 import { LiveSession } from './liveSession';
 import { Overlay } from './overlayWindow';
 import { PackSelector, type PackChoice } from './packSelector';
+import { DEFAULT_SETTINGS, SettingsStore, effectiveSettings, withoutOverride, type Settings, type SettingsOverrides } from './settings';
 import { accessibilityTrusted, showGuidance, waitForAccessibility } from './permissions';
 import { guidanceFor, hookPreflight } from './preflight';
 import { AppTray } from './tray';
@@ -29,10 +30,11 @@ interface Flags {
   readonly demo: boolean;
   /** Write one PNG per demo scene to this folder, then quit. */
   readonly screenshotsDir: string | undefined;
-  /** Default: follow the focused app. `--pack=<app id>` pins a pack, `--pack=none` shows keycaps only. */
-  readonly pack: PackChoice;
-  /** `--columns=win,mac,linux` and `--show-app`, until the settings window (phase 9). */
-  readonly overlay: OverlayConfig;
+  /**
+   * Per-session overrides of the saved settings: --pack=<id|none|auto>, --columns=win,mac,linux, --show-app,
+   * --theme=auto|light|dark, --accent=<preset>, --all-keys.
+   */
+  readonly overrides: SettingsOverrides;
   /** `--diagnostics`: log event and card counts (never which keys) every 5 s. */
   readonly diagnostics: boolean;
 }
@@ -41,16 +43,56 @@ function parseFlags(argv: readonly string[]): Flags {
   const value = (name: string): string | undefined => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   const shots = value('screenshots');
   const pack = value('pack');
+  const columns = parseColumns(value('columns') ?? '');
   return {
     demo: argv.includes('--demo') || shots !== undefined,
     screenshotsDir: shots ? resolve(process.cwd(), shots) : undefined,
-    pack: pack === undefined || pack === 'auto' ? { mode: 'auto' } : { mode: 'pinned', packId: pack === 'none' ? null : pack },
-    overlay: {
-      ...DEFAULT_OVERLAY_CONFIG,
-      columns: parseColumns(value('columns') ?? '') ?? DEFAULT_OVERLAY_CONFIG.columns,
-      showApp: argv.includes('--show-app'),
+    overrides: {
+      ...(pack === undefined ? {} : { pack: pack === 'auto' ? { mode: 'auto' as const } : { mode: 'pinned' as const, packId: pack === 'none' ? null : pack } }),
+      ...(argv.includes('--all-keys') ? { displayMode: 'all' as const } : {}),
+      overlay: {
+        ...(columns ? { columns } : {}),
+        ...(argv.includes('--show-app') ? { showApp: true } : {}),
+        ...((THEMES as readonly string[]).includes(value('theme') ?? '') ? { theme: value('theme') as Theme } : {}),
+        ...((ACCENTS as readonly string[]).includes(value('accent') ?? '') ? { accent: value('accent') as Accent } : {}),
+      },
     },
     diagnostics: argv.includes('--diagnostics'),
+  };
+}
+
+/** Saved settings plus per-session overrides; tray changes are saved and win over overrides. */
+interface Prefs {
+  current(): Settings;
+  update(change: { theme?: Theme; accent?: Accent; displayMode?: DisplayMode; pack?: PackChoice }): void;
+}
+
+function createPrefs(saved: Settings, overrides: SettingsOverrides, store: SettingsStore | undefined, apply: (s: Settings) => void): Prefs {
+  let base = saved;
+  let over = overrides;
+  return {
+    current: () => effectiveSettings(base, over),
+    update(change) {
+      const overlay: { -readonly [K in keyof OverlayConfig]?: OverlayConfig[K] } = {};
+      if (change.theme) {
+        overlay.theme = change.theme;
+        over = withoutOverride(over, 'theme');
+      }
+      if (change.accent) {
+        overlay.accent = change.accent;
+        over = withoutOverride(over, 'accent');
+      }
+      if (change.displayMode) over = withoutOverride(over, 'displayMode');
+      if (change.pack) over = withoutOverride(over, 'pack');
+      base = {
+        ...base,
+        overlay: { ...base.overlay, ...overlay },
+        ...(change.displayMode ? { displayMode: change.displayMode } : {}),
+        ...(change.pack ? { pack: change.pack } : {}),
+      };
+      void store?.save(base).catch((e: unknown) => console.warn(`[settings] could not save: ${String(e)}`));
+      apply(effectiveSettings(base, over));
+    },
   };
 }
 
@@ -71,13 +113,32 @@ function trayPacks(store: PackStore): TrayPack[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function runDemo(overlay: Overlay, store: PackStore, platform: Platform, shotsDir: string | undefined): Promise<void> {
+async function runDemo(
+  overlay: Overlay,
+  store: PackStore,
+  platform: Platform,
+  shotsDir: string | undefined,
+  prefs: Prefs,
+  onApply: (fn: (s: Settings) => void) => void,
+): Promise<void> {
   if (!shotsDir) {
     const tray = new AppTray();
-    tray.update(
-      { mode: 'demo', choice: { mode: 'auto' }, packs: [], status: 'Demo', activeAppName: 'demo packs' },
-      { choose: () => {}, importFile: () => {}, quit: () => app.quit() },
-    );
+    const refresh = (): void => {
+      const s = prefs.current();
+      tray.update(
+        { mode: 'demo', choice: { mode: 'auto' }, packs: [], status: 'Demo', activeAppName: 'demo packs', displayMode: s.displayMode, theme: s.overlay.theme, accent: s.overlay.accent },
+        {
+          choose: () => {},
+          importFile: () => {},
+          setDisplayMode: () => {},
+          setTheme: (theme) => prefs.update({ theme }),
+          setAccent: (accent) => prefs.update({ accent }),
+          quit: () => app.quit(),
+        },
+      );
+    };
+    onApply(refresh);
+    refresh();
   }
   if (shotsDir) await mkdir(shotsDir, { recursive: true });
   const demo = startDemo({
@@ -103,29 +164,62 @@ async function runDemo(overlay: Overlay, store: PackStore, platform: Platform, s
   }
 }
 
-async function runLive(overlay: Overlay, store: PackStore, bundled: readonly Pack[], platform: Platform, choice: PackChoice, diagnostics = false): Promise<void> {
+async function runLive(
+  overlay: Overlay,
+  store: PackStore,
+  bundled: readonly Pack[],
+  platform: Platform,
+  prefs: Prefs,
+  onApply: (fn: (s: Settings) => void) => void,
+  diagnostics = false,
+): Promise<void> {
+  const choice = prefs.current().pack;
   if (choice.mode === 'pinned' && choice.packId !== null && !store.get(choice.packId)) {
     console.warn(`[packs] unknown pack "${choice.packId}"; showing keycaps without labels`);
   }
   const selector = new PackSelector(store, choice, process.pid);
-  const session = new LiveSession({ platform, store, packId: selector.current.packId, send: (b) => overlay.send(b) });
+  const session = new LiveSession({
+    platform,
+    store,
+    packId: selector.current.packId,
+    send: (b) => overlay.send(b),
+    displayMode: prefs.current().displayMode,
+  });
   const hook = new KeyboardHook();
   const tray = new AppTray();
   const packs = trayPacks(store);
   let status = 'Starting';
 
   const refreshTray = (): void => {
+    const s = prefs.current();
     tray.update(
-      { mode: 'live', choice: selector.choice, packs, status, activeAppName: selector.current.appName },
+      {
+        mode: 'live',
+        choice: selector.choice,
+        packs,
+        status,
+        activeAppName: selector.current.appName,
+        displayMode: s.displayMode,
+        theme: s.overlay.theme,
+        accent: s.overlay.accent,
+      },
       {
         choose: (next) => {
           applySelection(selector.setChoice(next));
+          prefs.update({ pack: next });
         },
         importFile: () => void pickAndImport(),
+        setDisplayMode: (displayMode) => prefs.update({ displayMode }),
+        setTheme: (theme) => prefs.update({ theme }),
+        setAccent: (accent) => prefs.update({ accent }),
         quit: () => app.quit(),
       },
     );
   };
+  onApply((s) => {
+    session.setDisplayMode(s.displayMode);
+    refreshTray();
+  });
   const applySelection = (selection: ReturnType<PackSelector['setChoice']>): void => {
     session.setPack(selection.packId);
     console.info(`[pack] ${selection.appName ?? 'none (keycaps only)'} — ${selection.source}`);
@@ -255,13 +349,22 @@ async function main(): Promise<void> {
   const platform = currentPlatform();
   const { store, bundled } = loadStore();
 
+  // Screenshots use defaults (plus flags) so they don't depend on this machine's saved settings.
+  const settingsStore = flags.screenshotsDir ? undefined : new SettingsStore(nodeIo, join(app.getPath('userData'), 'settings.json'));
+  const saved = settingsStore ? await settingsStore.load() : DEFAULT_SETTINGS;
+
   const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
   await overlay.ready;
-  overlay.sendConfig(flags.overlay);
+  const listeners: ((s: Settings) => void)[] = [];
+  const prefs = createPrefs(saved, flags.overrides, settingsStore, (s) => {
+    overlay.sendConfig(s.overlay);
+    for (const l of listeners) l(s);
+  });
+  overlay.sendConfig(prefs.current().overlay);
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
-  if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir);
-  else await runLive(overlay, store, bundled, platform, flags.pack, flags.diagnostics);
+  if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
+  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics);
 }
 
 if (!app.requestSingleInstanceLock()) {

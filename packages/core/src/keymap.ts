@@ -190,6 +190,37 @@ export function isPrintableKey(key: KeyName): boolean {
   return PRINTABLE.has(key);
 }
 
+const SHIFTED_DIGITS = ')!@#$%^&*(';
+const PUNCTUATION: Partial<Record<KeyName, readonly [string, string]>> = {
+  Space: [' ', ' '],
+  Backquote: ['`', '~'],
+  Minus: ['-', '_'],
+  Equal: ['=', '+'],
+  BracketLeft: ['[', '{'],
+  BracketRight: [']', '}'],
+  Backslash: ['\\', '|'],
+  Semicolon: [';', ':'],
+  Quote: ["'", '"'],
+  Comma: [',', '<'],
+  Period: ['.', '>'],
+  Slash: ['/', '?'],
+  NumpadMultiply: ['*', '*'],
+  NumpadAdd: ['+', '+'],
+  NumpadSubtract: ['-', '-'],
+  NumpadDecimal: ['.', '.'],
+  NumpadDivide: ['/', '/'],
+};
+
+/** The character a printable key types on a US layout (D5), or undefined for non-printing keys. */
+export function typedChar(key: KeyName, shift: boolean): string | undefined {
+  if (/^[A-Z]$/.test(key)) return shift ? key : key.toLowerCase();
+  if (/^[0-9]$/.test(key)) return shift ? SHIFTED_DIGITS[Number(key)] : key;
+  const numpad = /^Numpad([0-9])$/.exec(key);
+  if (numpad) return numpad[1];
+  const pair = PUNCTUATION[key];
+  return pair ? pair[shift ? 1 : 0] : undefined;
+}
+
 const REPEAT_COUNTABLE: ReadonlySet<KeyName> = new Set<KeyName>([
   'BracketLeft',
   'BracketRight',
