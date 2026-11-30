@@ -2,6 +2,11 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — User feedback on mouse cards: D26–D28 and phases 9c–9e
+
+- **Finding:** mouse cards were being produced (diagnostics: a test Shift + 3 wheel notches gave 3 cards; real Photoshop use gave 19), but holding Alt/Shift/Ctrl felt like "extra presses", counts grew with mouse use, and Sticky Keys wasn't handled. `--diagnostics` now also counts mouse events by type and mouse cards (never positions).
+- **Decided (user):** D26 waiting card for held modifiers, no ×N from movement, double-click, Sticky Keys; D27 pointer ring and mouse widget, both switchable; D28 elevated apps, full-screen/system UI, start at sign-in, macOS/Linux parity. Built as phases 9c, 9d, 9e, before packaging (10).
+
 ## 2026-11-30 — Phase 9b (modifier + mouse) choices
 
 - **Mouse gestures are combo "keys"** (`MOUSE_GESTURES` in core): Click, RightClick, MiddleClick, Drag, RightDrag, MiddleDrag, Scroll. Packs write them like keys (`Alt+Drag`, `Mod+Click`, per-platform `{ win: 'Alt+RightDrag', mac: 'Ctrl+Option+Drag' }`); labels read "Click", "Right-drag", "Scroll". They can't be single keys.

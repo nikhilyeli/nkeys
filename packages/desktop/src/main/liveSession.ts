@@ -36,6 +36,8 @@ export class LiveSession {
   #receivedAny = false;
   #keyEvents = 0;
   #badgesSent = 0;
+  readonly #mouseEvents = { down: 0, up: 0, move: 0, wheel: 0 };
+  #mouseCards = 0;
   #paused = false;
   /** Modifier keycodes held, tracked here too so the pause hotkey works while the engine is paused. */
   readonly #held = new Set<number>();
@@ -107,9 +109,11 @@ export class LiveSession {
 
   /** Mouse input from the hook (phase 9b): modifier + click, drag or scroll. Ignored while paused. */
   mouse(event: Omit<RawMouseEvent, 'time'>): void {
+    this.#mouseEvents[event.type]++;
     if (this.#paused) return;
     for (const badge of this.#engine.handleMouse({ ...event, time: this.#now() })) {
       this.#badgesSent++;
+      this.#mouseCards++;
       this.#send(badge);
     }
   }
@@ -121,8 +125,8 @@ export class LiveSession {
   }
 
   /** Counts only, for `--diagnostics`: how many key events arrived and how many card updates went out. */
-  get counts(): { readonly keyEvents: number; readonly badgesSent: number } {
-    return { keyEvents: this.#keyEvents, badgesSent: this.#badgesSent };
+  get counts(): { readonly keyEvents: number; readonly badgesSent: number; readonly mouse: Readonly<Record<'down' | 'up' | 'move' | 'wheel', number>>; readonly mouseCards: number } {
+    return { keyEvents: this.#keyEvents, badgesSent: this.#badgesSent, mouse: { ...this.#mouseEvents }, mouseCards: this.#mouseCards };
   }
 
   /** True once any key event arrived (used only to diagnose missing permissions). */

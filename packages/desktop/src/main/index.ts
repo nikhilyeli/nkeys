@@ -568,8 +568,8 @@ async function runLive(
   if (diagnostics) {
     let last = '';
     setInterval(() => {
-      const { keyEvents, badgesSent } = session.counts;
-      const line = `[diagnostics] key events ${keyEvents}, cards sent ${badgesSent}, hook ${hook.running ? 'running' : 'stopped'}, pack ${selector.current.appName ?? 'none'}`;
+      const { keyEvents, badgesSent, mouse, mouseCards } = session.counts;
+      const line = `[diagnostics] key events ${keyEvents}, mouse down/up/move/wheel ${mouse.down}/${mouse.up}/${mouse.move}/${mouse.wheel} (${mouseCards} mouse cards), cards sent ${badgesSent}, hook ${hook.running ? 'running' : 'stopped'}, pack ${selector.current.appName ?? 'none'}`;
       if (line !== last) console.info(line);
       last = line;
     }, 5_000);
