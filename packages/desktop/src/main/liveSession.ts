@@ -51,6 +51,11 @@ export class LiveSession {
     this.setPack(options.packId);
   }
 
+  /** Follow the OS Sticky Keys setting (D26). */
+  setStickyKeys(on: boolean): void {
+    this.#engine.setStickyKeys(on);
+  }
+
   setDisplayMode(mode: DisplayMode): void {
     this.#engine.setDisplayMode(mode);
   }
@@ -85,7 +90,9 @@ export class LiveSession {
   setPaused(paused: boolean): void {
     if (paused === this.#paused) return;
     this.#paused = paused;
-    if (!paused) this.#engine.reset(this.#now());
+    // Pausing clears the waiting card the hotkey itself raised; resuming forgets keys held while paused.
+    const cleared = this.#engine.reset(this.#now());
+    if (paused) for (const badge of cleared) this.#send(badge);
     this.#send({
       id: 'nkeys-pause',
       combo: 'nkeys-pause',

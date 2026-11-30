@@ -27,6 +27,7 @@ import { detectForeground } from './foreground';
 import { KeyboardHook } from './hook';
 import { ImportManager, defaultImportSources } from './imports';
 import { LiveSession } from './liveSession';
+import { watchStickyKeys } from './stickyKeys';
 import { buildManagerApps } from './managerModel';
 import { ManagerWindow } from './managerWindow';
 import { Overlay } from './overlayWindow';
@@ -545,6 +546,12 @@ async function runLive(
   }
 
   watcher.start();
+
+  // D26: a modifier tapped with Sticky Keys on waits for the next key, as the OS does.
+  watchStickyKeys(platform, (on) => {
+    session.setStickyKeys(on);
+    console.info(`[sticky keys] ${on ? 'on' : 'off'} in the OS settings`);
+  });
 
   // Phase 9: pause (tray or Ctrl+Alt+Shift+F12) and restarting the hook.
   const listening = preflight.kind === 'wayland' ? 'Listening (XWayland apps only)' : 'Listening';

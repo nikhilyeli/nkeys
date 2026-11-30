@@ -23,6 +23,8 @@ export interface CardView {
   readonly unknown: boolean;
   /** All-keys mode typing card: the text, shown instead of keycaps (D22). */
   readonly typed?: string;
+  /** Waiting card: modifiers held or latched, waiting for a key or click (D26). */
+  readonly pending: boolean;
 }
 
 const sameKeys = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
@@ -42,7 +44,7 @@ export function visibleColumns(badge: BadgeModel, columns: readonly Platform[]):
 
 export function cardView(badge: BadgeModel, config: OverlayConfig): CardView {
   if (badge.typed !== undefined) {
-    return { columns: [], typed: badge.typed, held: false, unknown: false };
+    return { columns: [], typed: badge.typed, held: false, unknown: false, pending: false };
   }
   const platforms = visibleColumns(badge, config.columns);
   const first = platforms[0] ? badge.columns[platforms[0]] : null;
@@ -55,7 +57,8 @@ export function cardView(badge: BadgeModel, config: OverlayConfig): CardView {
     ...(config.showApp && badge.app !== undefined ? { app: badge.app } : {}),
     ...(badge.repeat > 1 ? { repeat: badge.repeat } : {}),
     held: badge.held,
-    unknown: badge.action === undefined,
+    unknown: badge.action === undefined && badge.pending !== true,
+    pending: badge.pending === true,
   };
 }
 
@@ -87,7 +90,8 @@ export function renderCard(doc: Document, view: CardView, into: HTMLElement): vo
     } else {
       column.keys.forEach((key, k) => {
         if (k > 0) caps.append(node(doc, 'span', 'plus', '+'));
-        caps.append(node(doc, 'kbd', 'cap', key));
+        // The waiting card ends with an ellipsis: the key still to come, drawn as a gap, not a keycap.
+        caps.append(key === '…' ? node(doc, 'span', 'wait', '…') : node(doc, 'kbd', 'cap', key));
       });
     }
     col.append(caps);
@@ -103,6 +107,7 @@ export function renderCard(doc: Document, view: CardView, into: HTMLElement): vo
   into.classList.toggle('held', view.held);
   into.classList.toggle('unknown', view.unknown);
   into.classList.toggle('typing', view.typed !== undefined);
+  into.classList.toggle('pending', view.pending);
   into.setAttribute('aria-label', ariaLabel(view));
 }
 
@@ -145,10 +150,15 @@ export class CardStack {
   }
 
   show(badge: BadgeModel): void {
+    if (badge.dismiss === true) {
+      this.#remove(badge.id);
+      return;
+    }
     const existing = this.#cards.get(badge.id);
     if (existing) {
       existing.badge = badge;
       renderCard(this.#doc, cardView(badge, this.#config), existing.el);
+      if (badge.pending === true) return; // a waiting card grows quietly and has no timer
       existing.el.classList.remove('bump');
       void existing.el.offsetWidth; // restart the bump animation
       existing.el.classList.add('bump');
@@ -182,11 +192,15 @@ export class CardStack {
     setTimeout(() => card.el.remove(), this.#config.fadeMs);
   }
 
+  /** Keep at most maxCards shortcut cards; the waiting card does not count and is never evicted. */
   #evict(): void {
-    while (this.#cards.size > this.#config.maxCards) {
-      const oldest = this.#cards.keys().next().value;
-      if (oldest === undefined) break;
-      this.#remove(oldest);
+    const shortcuts = () => [...this.#cards.values()].filter((c) => c.badge.pending !== true);
+    let list = shortcuts();
+    while (list.length > this.#config.maxCards) {
+      const oldest = list[0];
+      if (!oldest) break;
+      this.#remove(oldest.badge.id);
+      list = shortcuts();
     }
   }
 

@@ -15,8 +15,9 @@ const photoshop: ActivePack = {
   ]),
 };
 
+/** Shortcut cards only: waiting cards and dismissals are tested on their own (D26). */
 function run(engine: Engine, events: RawKeyEvent[]): BadgeModel[] {
-  return events.flatMap((e) => engine.handle(e));
+  return events.flatMap((e) => engine.handle(e)).filter((b) => !b.pending && !b.dismiss);
 }
 
 describe('Engine', () => {
@@ -136,13 +137,19 @@ describe('Engine', () => {
     const [held] = e.handle(down('Space', 0));
     e.handle(down('Ctrl', 10)); // keyup for Ctrl and Space will be missed
     const released = e.reset(1_000);
-    expect(released).toEqual([expect.objectContaining({ id: held?.id, held: false, time: 1_000 })]);
+    expect(released).toEqual([
+      expect.objectContaining({ pending: true, dismiss: true }), // the waiting card for the stuck Ctrl goes too
+      expect.objectContaining({ id: held?.id, held: false, time: 1_000 }),
+    ]);
     // Ctrl is no longer considered held: a plain J is ignored, Ctrl+J would show
     expect(run(e, chord(['J'], 1_100))).toEqual([]);
   });
 
-  it('AltGr typing on Windows shows nothing', () => {
+  it('AltGr typing on Windows shows nothing, not even a waiting card', () => {
     const e = new Engine({ platform: 'win' });
+    expect([down('Ctrl', 0), down('AltRight', 0)].flatMap((ev) => e.handle(ev)).filter((b) => !b.dismiss)).toEqual([expect.objectContaining({ pending: true })]);
+    expect(e.handle(down('Q', 1))).toEqual([]);
+    e.reset(2);
     expect(run(e, [down('Ctrl', 0), down('AltRight', 0), down('Q', 1), up('Q', 2), up('AltRight', 3), up('Ctrl', 3)])).toEqual([]);
   });
 });
@@ -212,7 +219,7 @@ describe('Engine — all-keys display mode (D22)', () => {
 });
 
 describe('Engine — modifier + mouse (phase 9b)', () => {
-  const m = (e: Engine, ev: RawMouseEvent) => e.handleMouse(ev);
+  const m = (e: Engine, ev: RawMouseEvent) => e.handleMouse(ev).filter((b) => !b.pending && !b.dismiss);
   const click = (e: Engine, t: number, button: 1 | 2 | 3 = 1) => [
     ...m(e, { type: 'down', button, x: 100, y: 100, time: t }),
     ...m(e, { type: 'up', button, x: 101, y: 100, time: t + 50 }),
@@ -277,14 +284,14 @@ describe('Engine — modifier + mouse (phase 9b)', () => {
     expect(m(e, { type: 'move', x: 0, y: 40, time: 20 })[0]).toMatchObject({ combo: 'MacCtrl+Alt+Drag', action: 'Brush Size and Hardness' });
   });
 
-  it('modifier + scroll counts up on one card', () => {
+  it('modifier + scroll keeps one card without a count (D26)', () => {
     const e = withPack();
     e.handle(down('Alt', 0));
     const out = [10, 40, 70].flatMap((t) => m(e, { type: 'wheel', time: t, rotation: -1 }));
     expect(out.map((b) => [b.combo, b.repeat, b.action])).toEqual([
       ['Alt+Scroll', 1, 'Zoom'],
-      ['Alt+Scroll', 2, 'Zoom'],
-      ['Alt+Scroll', 3, 'Zoom'],
+      ['Alt+Scroll', 1, 'Zoom'],
+      ['Alt+Scroll', 1, 'Zoom'],
     ]);
   });
 
@@ -294,5 +301,114 @@ describe('Engine — modifier + mouse (phase 9b)', () => {
     e.handle(down('Alt', 10));
     expect(m(e, { type: 'move', x: 80, y: 0, time: 20 })).toEqual([]);
     expect(m(e, { type: 'up', button: 1, x: 80, y: 0, time: 30 })).toEqual([]);
+  });
+});
+
+describe('Engine — waiting card for held modifiers (D26)', () => {
+  it('holding Ctrl + Alt shows one waiting card that grows with each modifier', () => {
+    const e = new Engine({ platform: 'win' });
+    const [first] = e.handle(down('Ctrl', 0));
+    expect(first).toMatchObject({ pending: true, held: true, columns: { win: ['Ctrl', '…'], mac: ['⌘', '…'] } });
+    const [second] = e.handle(down('Alt', 10));
+    expect(second).toMatchObject({ id: first?.id, pending: true, columns: { win: ['Ctrl', 'Alt', '…'] } });
+    expect(e.handle(down('Alt', 300))).toEqual([]); // OS auto-repeat of a held modifier changes nothing
+  });
+
+  it('the shortcut replaces the waiting card', () => {
+    const e = new Engine({ platform: 'win' });
+    const [waiting] = e.handle(down('Ctrl', 0));
+    const out = e.handle(down('J', 20));
+    expect(out).toEqual([
+      expect.objectContaining({ id: waiting?.id, dismiss: true }),
+      expect.objectContaining({ combo: 'Mod+J' }),
+    ]);
+    // still holding Ctrl after the shortcut: no new waiting card
+    expect(e.handle(up('J', 40))).toEqual([]);
+  });
+
+  it('releasing the modifiers alone dismisses the waiting card', () => {
+    const e = new Engine({ platform: 'win' });
+    const [waiting] = e.handle(down('Alt', 0));
+    expect(e.handle(up('Alt', 200))).toEqual([expect.objectContaining({ id: waiting?.id, dismiss: true })]);
+  });
+
+  it('Shift alone (typing) never shows a waiting card', () => {
+    const e = new Engine({ platform: 'win' });
+    expect(e.handle(down('Shift', 0))).toEqual([]);
+    expect(e.handle(down('Ctrl', 10))[0]).toMatchObject({ pending: true, columns: { win: ['Ctrl', 'Shift', '…'] } });
+  });
+
+  it('a modifier + click also replaces the waiting card', () => {
+    const e = new Engine({ platform: 'win' });
+    const [waiting] = e.handle(down('Ctrl', 0));
+    e.handleMouse({ type: 'down', button: 1, x: 0, y: 0, time: 10 });
+    const out = e.handleMouse({ type: 'up', button: 1, x: 0, y: 0, time: 60 });
+    expect(out).toEqual([expect.objectContaining({ id: waiting?.id, dismiss: true }), expect.objectContaining({ combo: 'Mod+Click' })]);
+  });
+});
+
+describe('Engine — mouse counts and double-click (D26)', () => {
+  it('drag and scroll cards never count from movement', () => {
+    const e = new Engine({ platform: 'win' });
+    e.handle(down('Alt', 0));
+    const scrolls = [10, 40, 70].flatMap((t) => e.handleMouse({ type: 'wheel', time: t, rotation: -1 })).filter((b) => !b.pending && !b.dismiss);
+    expect(scrolls.map((b) => b.repeat)).toEqual([1, 1, 1]);
+    expect(new Set(scrolls.map((b) => b.id)).size).toBe(1);
+  });
+
+  it('two clicks close together become a Double-click card in place of the single click', () => {
+    const e = new Engine({ platform: 'win' });
+    e.handle(down('Alt', 0));
+    const click = (t: number) => [...e.handleMouse({ type: 'down', button: 1, x: 5, y: 5, time: t }), ...e.handleMouse({ type: 'up', button: 1, x: 5, y: 5, time: t + 40 })];
+    const [, single] = click(10);
+    expect(single).toMatchObject({ combo: 'Alt+Click' });
+    const second = click(200);
+    expect(second).toEqual([expect.objectContaining({ id: single?.id, dismiss: true }), expect.objectContaining({ combo: 'Alt+DoubleClick' })]);
+    expect(second[1]?.columns.win).toEqual(['Alt', 'Double-click']);
+  });
+});
+
+describe('Engine — Sticky Keys (D26)', () => {
+  const sticky = () => new Engine({ platform: 'win', stickyKeys: true });
+  const tap = (e: Engine, key: 'Shift' | 'Ctrl' | 'Alt', t: number) => [...e.handle(down(key, t)), ...e.handle(up(key, t + 20))];
+
+  it('a tapped modifier waits, then combines with the next key and is used up', () => {
+    const e = sticky();
+    const waiting = tap(e, 'Ctrl', 0).at(-1);
+    expect(waiting).toMatchObject({ pending: true, columns: { win: ['Ctrl', '…'] } });
+    const out = run(e, chord(['J'], 100));
+    expect(out.find((b) => !b.dismiss)).toMatchObject({ combo: 'Mod+J' });
+    expect(run(e, chord(['K'], 200))).toEqual([]); // latch used up: plain K shows nothing
+  });
+
+  it('modifiers tapped one after another combine', () => {
+    const e = sticky();
+    tap(e, 'Ctrl', 0);
+    tap(e, 'Shift', 40);
+    const out = run(e, chord(['N'], 100));
+    expect(out.find((b) => !b.dismiss)).toMatchObject({ combo: 'Mod+Shift+N' });
+  });
+
+  it('tapping twice locks until tapped again', () => {
+    const e = sticky();
+    tap(e, 'Alt', 0);
+    tap(e, 'Alt', 40);
+    expect(run(e, chord(['F4'], 100)).find((b) => !b.dismiss)).toMatchObject({ combo: 'Alt+F4' });
+    expect(run(e, chord(['F5'], 3_000)).find((b) => !b.dismiss)).toMatchObject({ combo: 'Alt+F5' });
+    tap(e, 'Alt', 5_000);
+    expect(run(e, chord(['F6'], 6_000))).toEqual([]);
+  });
+
+  it('is off unless enabled: a tapped modifier is just released', () => {
+    const e = new Engine({ platform: 'win' });
+    tap(e, 'Ctrl', 0);
+    expect(run(e, chord(['J'], 100))).toEqual([]);
+  });
+
+  it('can be switched at runtime', () => {
+    const e = new Engine({ platform: 'win' });
+    e.setStickyKeys(true);
+    tap(e, 'Ctrl', 0);
+    expect(run(e, chord(['J'], 100)).find((b) => !b.dismiss)).toMatchObject({ combo: 'Mod+J' });
   });
 });

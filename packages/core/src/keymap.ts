@@ -236,7 +236,7 @@ export function isRepeatCountable(key: KeyName): boolean {
 }
 
 /** Mouse gestures (phase 9b): they take a key's place in a combo, e.g. `Alt+Drag`, `Mod+Click`, `Alt+Scroll`. */
-export const MOUSE_GESTURES = ['Click', 'RightClick', 'MiddleClick', 'Drag', 'RightDrag', 'MiddleDrag', 'Scroll'] as const;
+export const MOUSE_GESTURES = ['Click', 'DoubleClick', 'RightClick', 'MiddleClick', 'Drag', 'RightDrag', 'MiddleDrag', 'Scroll'] as const;
 export type MouseGesture = (typeof MOUSE_GESTURES)[number];
 
 /** What can complete a combo: a key or a mouse gesture. */

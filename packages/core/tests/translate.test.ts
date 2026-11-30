@@ -154,3 +154,12 @@ describe('mouse gestures in combos (phase 9b)', () => {
     expect(comboId(parseCombo(formatCombo(combo, 'mac') ?? '', 'mac'))).toBe('Alt+Shift+Drag');
   });
 });
+
+describe('renderModifiers (waiting card)', () => {
+  it('labels modifiers alone in each platform order; null where one is missing', async () => {
+    const { renderModifiers } = await import('../src/translate.ts');
+    expect(renderModifiers(['Shift', 'Mod', 'Alt'], 'win')).toEqual(['Ctrl', 'Alt', 'Shift']);
+    expect(renderModifiers(['Shift', 'Mod', 'Alt'], 'mac')).toEqual(['⌥', '⇧', '⌘']);
+    expect(renderModifiers(['MacCtrl'], 'win')).toBeNull();
+  });
+});

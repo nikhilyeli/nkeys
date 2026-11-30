@@ -7,13 +7,17 @@ function setup(packId: string | null = 'adobe.photoshop') {
   const store = new PackStore();
   store.setLayer('bundled', loadBundledPacks().packs);
   const sent: BadgeModel[] = [];
+  const all: BadgeModel[] = [];
   let clock = 0;
-  const session = new LiveSession({ platform: 'win', store, packId, send: (b) => sent.push(b), now: () => clock });
+  const session = new LiveSession({ platform: 'win', store, packId, send: (b) => {
+      all.push(b);
+      if (!b.pending && !b.dismiss) sent.push(b); // waiting cards (D26) are checked on their own
+    }, now: () => clock });
   const key = (type: 'down' | 'up', name: KeyName, at: number) => {
     clock = at;
     session.key(type, KEYCODES[name]);
   };
-  return { session, sent, key, tick: (at: number) => (clock = at) };
+  return { session, sent, all, key, tick: (at: number) => (clock = at) };
 }
 
 describe('LiveSession', () => {
@@ -94,6 +98,14 @@ describe('LiveSession — pause (D2 hotkey, tray)', () => {
     key('up', 'J', 120);
     key('up', 'Ctrl', 130);
     expect(sent).toHaveLength(1);
+  });
+
+  it('pausing removes the waiting card the hotkey raised', () => {
+    const { all, key } = setup();
+    hotkey(key, 0);
+    const waiting = all.filter((b) => b.pending);
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const id of new Set(waiting.map((b) => b.id))) expect(all.some((b) => b.id === id && b.dismiss)).toBe(true);
   });
 
   it('pressing it again resumes, with no stuck modifiers', () => {

@@ -1,8 +1,9 @@
 import { Classifier, DEFAULT_SINGLE_KEYS, type ClassifierOptions, type ClassifyContext } from './classify.ts';
-import { isPrintableKey, typedChar, type KeyName, type MouseGesture } from './keymap.ts';
+import { isModifierKey, isPrintableKey, keyNameFromCode, typedChar, type KeyName, type MouseGesture, type PhysicalModifier } from './keymap.ts';
 import { columnsFor, type BadgeColumns, type ResolvedBinding, type ShortcutLookup } from './resolve.ts';
 import { KeyTracker, type KeyPress, type KeyRelease } from './tracker.ts';
-import { comboId, makeCombo, neutralFromPhysical, type Combo, type NeutralModifier } from './translate.ts';
+import { comboId, makeCombo, neutralFromPhysical, renderModifiers, type Combo, type NeutralModifier } from './translate.ts';
+import { PLATFORMS } from './types.ts';
 import type { Platform, RawKeyEvent, RawMouseEvent } from './types.ts';
 
 /** What the renderer draws (PLAN §4). One card per combo. */
@@ -21,6 +22,10 @@ export interface BadgeModel {
   readonly time: number;
   /** All-keys mode only: the recent text typed (US layout), shown instead of keycaps. */
   readonly typed?: string;
+  /** The waiting card (D26): modifiers held or latched, waiting for a key or click. */
+  readonly pending?: boolean;
+  /** Remove this card now (a waiting card was completed or let go, a click became a double-click). */
+  readonly dismiss?: boolean;
 }
 
 /** Shortcuts only (default) or every key press, with typing collected into one card (D22). */
@@ -31,6 +36,11 @@ const MOUSE_HOLD = 'mouse';
 /** Movement (px) before a press with a modifier becomes a drag rather than a click. */
 const DRAG_THRESHOLD_PX = 6;
 const MAX_TYPED = 30;
+/** Two clicks of the same button and modifiers within this time make a double-click. */
+const DOUBLE_CLICK_MS = 400;
+
+type BaseModifier = 'Ctrl' | 'Alt' | 'Shift' | 'Meta';
+const baseOf = (m: PhysicalModifier): BaseModifier => m.replace(/Right$/, '') as BaseModifier;
 
 export interface ActivePack {
   readonly app?: string;
@@ -45,11 +55,12 @@ export interface EngineOptions extends ClassifierOptions {
   readonly maxBadges?: number;
   /** Default 'shortcuts'. */
   readonly displayMode?: DisplayMode;
+  /** Sticky Keys (D26): a modifier tapped alone waits for the next key; tapped twice it locks. Default off. */
+  readonly stickyKeys?: boolean;
 }
 
 interface VisibleBadge {
   model: BadgeModel;
-  /** Key whose release ends the hold, when held. */
   /** Key (or `mouse`) whose release ends the hold. */
   holdKey: string | undefined;
 }
@@ -71,6 +82,16 @@ export class Engine {
   #displayMode: DisplayMode;
   /** A mouse button pressed with a modifier held, until it is released. */
   #mouse: { button: number; x: number; y: number; mods: readonly NeutralModifier[]; dragging: boolean } | undefined;
+  #lastClick: { sig: string; time: number; id: string } | undefined;
+  #sticky: boolean;
+  /** Sticky Keys: modifiers tapped once (used by the next key) and tapped twice (until tapped again). */
+  readonly #latched = new Set<BaseModifier>();
+  readonly #locked = new Set<BaseModifier>();
+  /** Modifiers pressed since the last other key: a release of one of these is a "tap". */
+  readonly #taps = new Set<BaseModifier>();
+  #pending: { model: BadgeModel; sig: string } | undefined;
+  /** After a shortcut, no waiting card until all modifiers are let go. */
+  #pendingSuppressed = false;
 
   constructor(options: EngineOptions) {
     this.#platform = options.platform;
@@ -78,6 +99,7 @@ export class Engine {
     this.#maxBadges = options.maxBadges ?? 3;
     this.#classifier = new Classifier(options);
     this.#displayMode = options.displayMode ?? 'shortcuts';
+    this.#sticky = options.stickyKeys ?? false;
     this.#context = this.#makeContext();
   }
 
@@ -89,12 +111,23 @@ export class Engine {
     return this.#displayMode;
   }
 
+  setStickyKeys(on: boolean): void {
+    this.#sticky = on;
+    if (!on) {
+      this.#latched.clear();
+      this.#locked.clear();
+    }
+  }
+
   setPack(pack: ActivePack | null): void {
     this.#pack = pack;
     this.#context = this.#makeContext();
   }
 
   handle(event: RawKeyEvent): BadgeModel[] {
+    const name = keyNameFromCode(event.keycode);
+    if (name && isModifierKey(name)) return this.#modifier(name, event);
+    if (name && event.type === 'down') this.#taps.clear();
     const out = this.#tracker.handle(event);
     if (!out) return [];
     return out.kind === 'press' ? this.#press(out) : this.#release(out);
@@ -107,7 +140,9 @@ export class Engine {
   handleMouse(event: RawMouseEvent): BadgeModel[] {
     switch (event.type) {
       case 'down': {
-        const mods = neutralFromPhysical(this.#tracker.heldModifiers, this.#platform);
+        this.#taps.clear();
+        const mods = this.#effectiveMods();
+        this.#latched.clear();
         this.#mouse = mods.length > 0 ? { button: event.button ?? 1, x: event.x ?? 0, y: event.y ?? 0, mods, dragging: false } : undefined;
         return [];
       }
@@ -117,7 +152,7 @@ export class Engine {
         if (Math.hypot((event.x ?? m.x) - m.x, (event.y ?? m.y) - m.y) < DRAG_THRESHOLD_PX) return [];
         m.dragging = true;
         const gesture: MouseGesture = m.button === 2 ? 'RightDrag' : m.button === 3 ? 'MiddleDrag' : 'Drag';
-        return this.#showCombo(makeCombo(m.mods, gesture), event.time, MOUSE_HOLD, true);
+        return this.#showCombo(makeCombo(m.mods, gesture), event.time, MOUSE_HOLD, true, true);
       }
       case 'up': {
         const m = this.#mouse;
@@ -125,11 +160,27 @@ export class Engine {
         if (!m) return [];
         if (m.dragging) return this.#release({ key: MOUSE_HOLD, time: event.time });
         const gesture: MouseGesture = m.button === 2 ? 'RightClick' : m.button === 3 ? 'MiddleClick' : 'Click';
-        return this.#showCombo(makeCombo(m.mods, gesture), event.time, gesture);
+        const sig = `${m.mods.join('+')}:${m.button}`;
+        const last = this.#lastClick;
+        if (gesture === 'Click' && last && last.sig === sig && event.time - last.time <= DOUBLE_CLICK_MS) {
+          this.#lastClick = undefined;
+          const prev = this.#visible.get(last.id);
+          const out: BadgeModel[] = [];
+          if (prev) {
+            this.#visible.delete(last.id);
+            out.push({ ...prev.model, dismiss: true, held: false, time: event.time });
+          }
+          return [...out, ...this.#showCombo(makeCombo(m.mods, 'DoubleClick'), event.time, 'DoubleClick')];
+        }
+        const combo = makeCombo(m.mods, gesture);
+        this.#lastClick = gesture === 'Click' ? { sig, time: event.time, id: comboId(combo) } : undefined;
+        return this.#showCombo(combo, event.time, gesture);
       }
       case 'wheel': {
-        const mods = neutralFromPhysical(this.#tracker.heldModifiers, this.#platform);
-        return mods.length > 0 ? this.#showCombo(makeCombo(mods, 'Scroll'), event.time, 'Scroll') : [];
+        const mods = this.#effectiveMods();
+        if (mods.length === 0) return [];
+        this.#latched.clear();
+        return this.#showCombo(makeCombo(mods, 'Scroll'), event.time, 'Scroll', false, true);
       }
     }
   }
@@ -137,16 +188,32 @@ export class Engine {
   /** Clear all held state (lock, unlock, suspend, resume). Held cards are released and start their timer. */
   reset(time: number): BadgeModel[] {
     this.#mouse = undefined;
+    this.#lastClick = undefined;
+    this.#latched.clear();
+    this.#locked.clear();
+    this.#taps.clear();
+    this.#pendingSuppressed = false;
+    const dismissed = this.#dismissPending(time);
     this.#tracker.reset();
     this.#classifier.reset();
     const changed: BadgeModel[] = [];
     for (const badge of this.#visible.values()) {
       if (badge.model.held) changed.push(this.#update(badge, { held: false, time }, undefined));
     }
-    return changed;
+    return [...dismissed, ...changed];
   }
 
-  #press(press: KeyPress): BadgeModel[] {
+  #press(raw: KeyPress): BadgeModel[] {
+    const sticky = [...this.#latched, ...this.#locked];
+    const press: KeyPress = sticky.length > 0 ? { ...raw, mods: [...new Set([...raw.mods, ...sticky])] } : raw;
+    const usedLatch = this.#latched.size > 0 && !raw.repeat;
+    if (usedLatch) this.#latched.clear();
+    const result = this.#pressInner(press);
+    // Locked Sticky Keys stay: show them waiting again.
+    return usedLatch || this.#locked.size > 0 ? [...result, ...this.#updatePending(raw.time)] : result;
+  }
+
+  #pressInner(press: KeyPress): BadgeModel[] {
     const decision = this.#classifier.classify(press, this.#context);
     if (decision.show) return this.#showCombo(decision.combo, press.time, press.key);
     if (this.#displayMode !== 'all' || decision.reason === 'altgr') return [];
@@ -176,7 +243,9 @@ export class Engine {
     return [model];
   }
 
-  #showCombo(combo: Combo, time: number, holdKey: string, forceHold = false): BadgeModel[] {
+  #showCombo(combo: Combo, time: number, holdKey: string, forceHold = false, noCount = false): BadgeModel[] {
+    const dismissed = this.#dismissPending(time);
+    if (this.#tracker.heldModifiers.length > 0) this.#pendingSuppressed = true;
     this.#expire(time);
     const id = comboId(combo);
     const resolved = this.#pack?.lookup.find(combo, this.#platform);
@@ -187,9 +256,10 @@ export class Engine {
       this.#visible.delete(id);
       this.#visible.set(id, existing); // move to newest
       return [
+        ...dismissed,
         this.#update(
           existing,
-          { repeat: existing.model.repeat + 1, held: existing.model.held || holds, time },
+          { repeat: noCount ? existing.model.repeat : existing.model.repeat + 1, held: existing.model.held || holds, time },
           holds ? holdKey : existing.holdKey,
         ),
       ];
@@ -197,7 +267,76 @@ export class Engine {
 
     const model = this.#newModel(id, combo, resolved, holds, time);
     this.#add(id, { model, holdKey: holds ? holdKey : undefined });
+    return [...dismissed, model];
+  }
+
+  /** Modifier key events: track them, handle Sticky Keys taps, and update the waiting card. */
+  #modifier(name: PhysicalModifier, event: RawKeyEvent): BadgeModel[] {
+    const base = baseOf(name);
+    const heldBefore = this.#tracker.heldModifiers.some((m) => baseOf(m) === base);
+    this.#tracker.handle(event);
+    if (event.type === 'down') {
+      if (!heldBefore) this.#taps.add(base);
+    } else {
+      const stillHeld = this.#tracker.heldModifiers.some((m) => baseOf(m) === base);
+      if (this.#sticky && this.#taps.has(base) && !stillHeld) this.#toggleLatch(base);
+      this.#taps.delete(base);
+    }
+    return this.#updatePending(event.time);
+  }
+
+  /** Sticky Keys: tap once to latch, twice to lock, again to release (as Windows and macOS do). */
+  #toggleLatch(base: BaseModifier): void {
+    if (this.#locked.has(base)) {
+      this.#locked.delete(base);
+    } else if (this.#latched.has(base)) {
+      this.#latched.delete(base);
+      this.#locked.add(base);
+    } else {
+      this.#latched.add(base);
+    }
+  }
+
+  /** Held, latched and locked modifiers as neutral modifiers. */
+  #effectiveMods(): NeutralModifier[] {
+    const physical: PhysicalModifier[] = [...this.#tracker.heldModifiers, ...this.#latched, ...this.#locked];
+    return neutralFromPhysical(physical, this.#platform);
+  }
+
+  /** The waiting card (D26): shown while a non-Shift modifier is held, or any modifier is latched or locked. */
+  #updatePending(time: number): BadgeModel[] {
+    if (this.#tracker.heldModifiers.length === 0) this.#pendingSuppressed = false;
+    const held = this.#tracker.heldModifiers;
+    // AltGr on Windows (right Alt + synthetic left Ctrl) is typing, not a shortcut in progress.
+    if (this.#platform === 'win' && held.includes('AltRight') && held.includes('Ctrl')) return this.#dismissPending(time);
+    const mods = this.#effectiveMods();
+    const sticky = this.#latched.size + this.#locked.size > 0;
+    const showable = mods.length > 0 && (sticky || mods.some((m) => m !== 'Shift'));
+    if (!showable || (this.#pendingSuppressed && !sticky)) return this.#dismissPending(time);
+    const sig = mods.join('+');
+    if (this.#pending?.sig === sig) return [];
+    const column = (p: (typeof PLATFORMS)[number]): readonly string[] | null => {
+      const labels = renderModifiers(mods, p);
+      return labels ? [...labels, '…'] : null;
+    };
+    const model: BadgeModel = {
+      id: this.#pending?.model.id ?? `p${this.#nextId++}`,
+      combo: 'pending',
+      columns: { win: column('win'), mac: column('mac'), linux: column('linux') },
+      repeat: 1,
+      held: true,
+      pending: true,
+      time,
+    };
+    this.#pending = { model, sig };
     return [model];
+  }
+
+  #dismissPending(time: number): BadgeModel[] {
+    const p = this.#pending;
+    if (!p) return [];
+    this.#pending = undefined;
+    return [{ ...p.model, held: false, dismiss: true, time }];
   }
 
   #add(id: string, badge: VisibleBadge): void {

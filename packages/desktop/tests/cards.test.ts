@@ -228,6 +228,35 @@ describe('CardStack — hold, fade and stacking', () => {
     expect(live()).toHaveLength(0);
   });
 
+  it('a waiting card stays without a timer, grows in place and leaves when dismissed (D26)', () => {
+    const wait = (keys: string[]): BadgeModel => ({ id: 'p1', combo: 'pending', columns: { win: [...keys, '…'], mac: null, linux: null }, repeat: 1, held: true, pending: true, time: 0 });
+    stack.show(wait(['Ctrl']));
+    vi.advanceTimersByTime(10_000);
+    expect(live()).toHaveLength(1);
+    const el = live()[0];
+    expect(el?.classList.contains('pending')).toBe(true);
+    expect(el?.classList.contains('unknown')).toBe(false);
+    expect(el?.querySelector('.wait')?.textContent).toBe('…');
+    stack.show(wait(['Ctrl', 'Alt']));
+    expect(live()).toHaveLength(1);
+    expect([...root.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['Ctrl', 'Alt']);
+    stack.show({ ...wait(['Ctrl', 'Alt']), dismiss: true });
+    expect(live()).toHaveLength(0);
+  });
+
+  it('the waiting card does not count towards the card limit', () => {
+    stack.show(badge({ id: 'p1', pending: true, held: true }));
+    for (const id of ['a', 'b', 'c']) stack.show(badge({ id, action: id }));
+    expect(live()).toHaveLength(4);
+    expect(live()[0]?.classList.contains('pending')).toBe(true);
+  });
+
+  it('a dismissed shortcut card leaves at once (a click that became a double-click)', () => {
+    stack.show(badge({ id: 'c' }));
+    stack.show(badge({ id: 'c', dismiss: true }));
+    expect(live()).toHaveLength(0);
+  });
+
   it('re-renders visible cards when the columns change', () => {
     stack.show(formatDoc);
     expect(root.querySelectorAll('.col')).toHaveLength(2);

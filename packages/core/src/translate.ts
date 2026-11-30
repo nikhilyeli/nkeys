@@ -68,6 +68,7 @@ const MOD_LABELS: Record<Platform, Partial<Record<NeutralModifier, string>>> = {
 
 const COMMON_KEY_LABELS: Partial<Record<InputName, string>> = {
   Click: 'Click',
+  DoubleClick: 'Double-click',
   RightClick: 'Right-click',
   MiddleClick: 'Middle-click',
   Drag: 'Drag',
@@ -130,6 +131,13 @@ export function renderColumn(combo: Combo, platform: Platform): string[] | null 
   if (combo.mods.some((m) => labels[m] === undefined)) return null;
   const mods = DISPLAY_ORDER[platform].filter((m) => combo.mods.includes(m));
   return [...mods.map((m) => labels[m] as string), keyLabel(combo.key, platform)];
+}
+
+/** Modifier labels alone (the waiting card, D26) in the platform's order; null if one has no equivalent there. */
+export function renderModifiers(mods: readonly NeutralModifier[], platform: Platform): string[] | null {
+  const labels = MOD_LABELS[platform];
+  if (mods.some((m) => labels[m] === undefined)) return null;
+  return DISPLAY_ORDER[platform].filter((m) => mods.includes(m)).map((m) => labels[m] as string);
 }
 
 // ── Writing ──────────────────────────────────────────────────────────────────
@@ -213,6 +221,7 @@ const TOKENS: Record<ComboNotation, Record<string, NeutralModifier>> = {
 
 const KEY_ALIASES: Record<string, InputName> = {
   'left-click': 'Click',
+  'double-click': 'DoubleClick',
   'right-click': 'RightClick',
   'middle-click': 'MiddleClick',
   'right-drag': 'RightDrag',

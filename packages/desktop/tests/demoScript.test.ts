@@ -8,7 +8,7 @@ function play(platform: Platform): BadgeModel[] {
   store.setLayer('bundled', loadBundledPacks().packs);
   const engine = new Engine({ platform });
   engine.setPack(store.active(DEMO_APP_ID) ?? null);
-  return demoScript(platform).steps.flatMap((s) => {
+  const out = demoScript(platform).steps.flatMap((s): BadgeModel[] => {
     if ('pack' in s) {
       engine.setPack(store.active(s.pack) ?? null);
       return [];
@@ -20,6 +20,7 @@ function play(platform: Platform): BadgeModel[] {
     if ('mouse' in s) return engine.handleMouse({ ...s.mouse, time: s.at });
     return engine.handle({ ...s.event, time: s.at });
   });
+  return out.filter((b) => !b.pending && !b.dismiss); // waiting cards (D26) are tested in core
 }
 
 describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform) => {
@@ -46,6 +47,7 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
       'Zoom',
       'Zoom',
       'Zoom',
+      'Stamp Visible',
     ]);
   });
 
@@ -79,10 +81,10 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
     expect(new Set(typing.map((b) => b.id)).size).toBe(1);
   });
 
-  it('shows Alt + drag held while dragging, then Alt + scroll counting up', () => {
+  it('shows Alt + drag held while dragging, then Alt + scroll on one card without a count', () => {
     const drag = badges.filter((b) => b.combo === 'Alt+Drag');
     expect(drag.map((b) => b.held)).toEqual([true, false]);
-    expect(badges.filter((b) => b.combo === 'Alt+Scroll').map((b) => b.repeat)).toEqual([1, 2, 3]);
+    expect(badges.filter((b) => b.combo === 'Alt+Scroll').map((b) => b.repeat)).toEqual([1, 1, 1]);
   });
 
   it('uses the same neutral combos on every platform', () => {

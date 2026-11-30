@@ -101,6 +101,16 @@ export function demoScript(platform: Platform): DemoScript {
   for (const at of [20_600, 20_700, 20_800]) steps.push({ at, mouse: { type: 'wheel', rotation: -1 } });
   key('up', 'Alt', 21_000);
 
+  // Waiting card (D26): Ctrl + Alt + Shift held, then completed by E (Stamp Visible)
+  key('down', mod, 23_400);
+  key('down', 'Alt', 23_500);
+  key('down', 'Shift', 23_600);
+  key('down', 'E', 24_300);
+  key('up', 'E', 24_400);
+  key('up', 'Shift', 24_450);
+  key('up', 'Alt', 24_500);
+  key('up', mod, 24_550);
+
   steps.sort((a, b) => a.at - b.at);
 
   return {
@@ -119,7 +129,8 @@ export function demoScript(platform: Platform): DemoScript {
       { at: 16_800, name: '11-every-key-enter' },
       { at: 19_600, name: '12-alt-drag' },
       { at: 21_100, name: '13-alt-scroll' },
+      { at: 24_100, name: '14-waiting' },
     ],
-    loopMs: 22_500,
+    loopMs: 26_500,
   };
 }

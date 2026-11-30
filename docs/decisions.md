@@ -2,6 +2,25 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 9c (held modifiers, Sticky Keys, mouse counts) choices
+
+- **Waiting card** is its own model (`pending: true`, id `p<N>`), not a shortcut card.
+  - It updates in place as modifiers change and ignores modifier auto-repeat.
+  - It is removed with a `dismiss: true` model when a key or click completes it, when all modifiers are released, on reset and on pause.
+  - It never counts towards the card limit.
+  - It shows only when a non-Shift modifier is held (Shift alone is typing) or a Sticky Keys modifier is latched or locked. It never shows for Windows AltGr.
+  - After a shortcut, no new waiting card appears until every modifier is released, so holding Ctrl for Ctrl+J, Ctrl+K stays calm.
+- **Renderer:** the waiting card is dashed, at 62% opacity, and fades in after 180 ms, so quick shortcuts never flash it. The key still to come is drawn as "…", not as a keycap.
+- **Sticky Keys:**
+  - A modifier pressed and released with no other key or click in between steps from none to latched, then locked, then none again, as Windows and macOS do.
+  - A latched modifier joins the next key or click and is then used up; a locked one stays.
+  - It is off unless the OS setting is on. nKeys reads the setting every 10 s, so turning Sticky Keys on with five Shift presses is picked up:
+    - Windows: bit 1 of `Flags` in `HKCU\Control Panel\Accessibility\StickyKeys` (`510` is the default, off).
+    - macOS: `defaults read com.apple.universalaccess stickyKey`.
+    - GNOME: `gsettings get org.gnome.desktop.a11y.keyboard stickykeys-enable`.
+  - nKeys has no setting of its own for it yet. The macOS and Linux reads are untested on a real machine.
+- **Mouse counts:** drag and scroll update one card without ×N. Clicks still count, except that a second plain click with the same button and modifiers within 400 ms replaces the click card with a **Double-click** card.
+
 ## 2026-11-30 — User feedback on mouse cards: D26–D28 and phases 9c–9e
 
 - **Finding:** mouse cards were being produced (diagnostics: a test Shift + 3 wheel notches gave 3 cards; real Photoshop use gave 19), but holding Alt/Shift/Ctrl felt like "extra presses", counts grew with mouse use, and Sticky Keys wasn't handled. `--diagnostics` now also counts mouse events by type and mouse cards (never positions).

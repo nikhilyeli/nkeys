@@ -85,7 +85,9 @@ describe('PackStore', () => {
     const engine = new Engine({ platform: 'mac' });
     engine.setPack(active ?? null);
     const ev = (type: 'down' | 'up', key: KeyName, time: number): RawKeyEvent => ({ type, keycode: KEYCODES[key], time });
-    const [badge] = [ev('down', 'Meta', 0), ev('down', 'J', 1), ev('up', 'J', 2), ev('up', 'Meta', 3)].flatMap((e) => engine.handle(e));
+    const [badge] = [ev('down', 'Meta', 0), ev('down', 'J', 1), ev('up', 'J', 2), ev('up', 'Meta', 3)]
+      .flatMap((e) => engine.handle(e))
+      .filter((b) => !b.pending && !b.dismiss);
     expect(badge).toMatchObject({ action: 'Duplicate Layer (mine)', columns: { win: ['Ctrl', 'J'], mac: ['⌘', 'J'] } });
   });
 
