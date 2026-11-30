@@ -98,7 +98,7 @@ function oneOf<T extends string | number>(options: readonly T[], value: unknown,
 }
 
 /** Font names are written into CSS, so only plain names are accepted. */
-const SAFE_FONT = /^[A-Za-z0-9][A-Za-z0-9 \-]{0,59}$/;
+const SAFE_FONT = /^[A-Za-z0-9][A-Za-z0-9 -]{0,59}$/;
 const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 
 /** Accept a partial or untrusted config; invalid fields fall back to defaults, numbers are clamped. */
