@@ -1,11 +1,12 @@
 /**
- * @nkeys/core — pure key logic (keymap, tracker, classify, translate, resolve).
- * Implemented in phase 1 (docs/PLAN.md §8). No Electron, native or Node I/O imports.
+ * @nkeys/core — pure key logic: keymap, tracker, classifier, translation, lookup and the badge engine.
+ * No Electron, native or Node I/O imports (enforced by ESLint).
  */
 
-export const PLATFORMS = ['win', 'mac', 'linux'] as const;
-export type Platform = (typeof PLATFORMS)[number];
-
-export function isPlatform(value: string): value is Platform {
-  return (PLATFORMS as readonly string[]).includes(value);
-}
+export * from './types.ts';
+export * from './keymap.ts';
+export * from './tracker.ts';
+export * from './translate.ts';
+export * from './classify.ts';
+export * from './resolve.ts';
+export * from './engine.ts';
