@@ -11,11 +11,11 @@
     "predemo": "npm run ensure-electron",
     "demo": "electron-vite dev -- --demo",
     "prescreenshots": "npm run ensure-electron",
-    "screenshots": "electron-vite dev -- --screenshots=../../docs/screenshots",
+    "screenshots": "electron-vite dev -- --screenshots=../../docs/screenshots --columns=win,mac,linux",
     "build": "electron-vite build",
     "prepreview": "npm run ensure-electron",
     "preview": "electron-vite preview",
-    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json"
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@nkeys/catalog": "0.0.0",

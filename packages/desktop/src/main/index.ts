@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { startDemo } from './demo';
 import { KeyboardHook } from './hook';
 import { LiveSession } from './liveSession';
+import { DEFAULT_OVERLAY_CONFIG, parseColumns, type OverlayConfig } from '../shared/config';
 import { Overlay } from './overlayWindow';
 import { accessibilityTrusted, showGuidance, waitForAccessibility } from './permissions';
 import { guidanceFor, hookPreflight } from './preflight';
@@ -25,6 +26,8 @@ interface Flags {
   readonly screenshotsDir: string | undefined;
   /** `--pack=<app id>` or `--pack=none`. */
   readonly packId: string | null;
+  /** `--columns=win,mac,linux` and `--show-app`, until the settings window (phase 9). */
+  readonly overlay: OverlayConfig;
 }
 
 function parseFlags(argv: readonly string[]): Flags {
@@ -35,6 +38,11 @@ function parseFlags(argv: readonly string[]): Flags {
     demo: argv.includes('--demo') || shots !== undefined,
     screenshotsDir: shots ? resolve(process.cwd(), shots) : undefined,
     packId: pack === 'none' ? null : (pack ?? DEFAULT_PACK_ID),
+    overlay: {
+      ...DEFAULT_OVERLAY_CONFIG,
+      columns: parseColumns(value('columns') ?? '') ?? DEFAULT_OVERLAY_CONFIG.columns,
+      showApp: argv.includes('--show-app'),
+    },
   };
 }
 
@@ -114,6 +122,7 @@ async function main(): Promise<void> {
 
   const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
   await overlay.ready;
+  overlay.sendConfig(flags.overlay);
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir);

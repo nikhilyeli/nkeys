@@ -2,9 +2,11 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 4 (keyboard hook)** — `npm run dev` shows your real shortcuts, labelled with the Photoshop pack until app detection lands in phase 6. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 5 (badges)** — live shortcuts with polished cards; labels use the Photoshop pack until app detection lands in phase 6. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Demo: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size"](docs/screenshots/03-brush-size-repeat.png)
+
+![Demo: VS Code Format Document with different keys on Windows, macOS and Linux](docs/screenshots/08-vscode-format-document.png)
 
 More in [docs/screenshots](docs/screenshots). Quit the dev app with Ctrl+C in its terminal (tray menu comes in phase 9).
 
@@ -33,6 +35,16 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 | `npm run typecheck` | TypeScript checks for every workspace |
 | `npm run lint` | ESLint, including the "pure package" import rules |
 | `npm run build` | Compile main, preload and renderer into `packages/desktop/out` |
+
+## Options (until the settings window in phase 9)
+
+Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,linux --show-app`.
+
+| Flag | Effect |
+| --- | --- |
+| `--columns=win,mac,linux` | Platform columns to show (default `win,mac`). Linux hides itself when it matches Windows. |
+| `--show-app` | Show the app name on each card |
+| `--pack=<app id>` / `--pack=none` | Label shortcuts with another bundled pack, or show keycaps only |
 
 ## Permissions and limits
 

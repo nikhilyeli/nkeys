@@ -1,6 +1,7 @@
 import type { BadgeModel } from '@nkeys/core';
 import { BrowserWindow, screen } from 'electron';
 import { join } from 'node:path';
+import type { OverlayConfig } from '../shared/config';
 import { IPC } from '../shared/ipc';
 import { overlayBounds, pickDisplay } from './geometry';
 
@@ -61,6 +62,15 @@ export class Overlay {
     screen.on('display-metrics-changed', this.#reposition);
     win.on('closed', () => this.#detach());
 
+    // Development only: surface renderer warnings and errors in the terminal.
+    if (process.env['ELECTRON_RENDERER_URL']) {
+      win.webContents.on('console-message', (details) => {
+        if (details.level === 'warning' || details.level === 'error') {
+          console.warn(`[renderer ${details.level}] ${details.message} (${details.sourceId}:${details.lineNumber})`);
+        }
+      });
+    }
+
     this.ready = new Promise((resolve) => {
       win.webContents.once('did-finish-load', () => {
         win.showInactive();
@@ -87,6 +97,11 @@ export class Overlay {
   reposition(): void {
     if (this.window.isDestroyed()) return;
     this.window.setBounds(this.#bounds());
+  }
+
+  /** Push columns and timings to the renderer (sent once at startup; settings changes in phase 9). */
+  sendConfig(config: OverlayConfig): void {
+    if (!this.window.isDestroyed()) this.window.webContents.send(IPC.config, config);
   }
 
   send(badge: BadgeModel): void {

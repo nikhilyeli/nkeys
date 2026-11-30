@@ -1,0 +1,180 @@
+import type { BadgeModel, Platform } from '@nkeys/core';
+import type { OverlayConfig } from '../shared/config';
+
+/** Badge cards (PLAN §7.4). DOM is built with textContent only; no markup from labels ever reaches the page. */
+
+const PLATFORM_TITLE: Record<Platform, string> = { win: 'Windows', mac: 'macOS', linux: 'Linux' };
+
+export interface ColumnView {
+  readonly platform: Platform;
+  readonly title: string;
+  /** Keycap labels, or null when the platform has no equivalent (D7). */
+  readonly keys: readonly string[] | null;
+}
+
+export interface CardView {
+  readonly columns: readonly ColumnView[];
+  readonly action?: string;
+  readonly app?: string;
+  /** Present only when above 1. */
+  readonly repeat?: number;
+  readonly held: boolean;
+  readonly unknown: boolean;
+}
+
+const sameKeys = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
+  a !== null && b !== null && a.length === b.length && a.every((v, i) => v === b[i]);
+
+/** D13: the configured columns, minus Linux when Windows is shown with the same keys. */
+export function visibleColumns(badge: BadgeModel, columns: readonly Platform[]): Platform[] {
+  const showsWin = columns.includes('win');
+  return columns.filter((p) => !(p === 'linux' && showsWin && sameKeys(badge.columns.linux, badge.columns.win)));
+}
+
+export function cardView(badge: BadgeModel, config: OverlayConfig): CardView {
+  return {
+    columns: visibleColumns(badge, config.columns).map((platform) => ({
+      platform,
+      title: PLATFORM_TITLE[platform],
+      keys: badge.columns[platform],
+    })),
+    ...(badge.action !== undefined ? { action: badge.action } : {}),
+    ...(config.showApp && badge.app !== undefined ? { app: badge.app } : {}),
+    ...(badge.repeat > 1 ? { repeat: badge.repeat } : {}),
+    held: badge.held,
+    unknown: badge.action === undefined,
+  };
+}
+
+function node<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
+  const el = doc.createElement(tag);
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function ariaLabel(view: CardView): string {
+  const cols = view.columns.map((c) => `${c.title} ${c.keys ? c.keys.join('+') : 'none'}`).join(', ');
+  return view.action !== undefined ? `${cols}: ${view.action}` : cols;
+}
+
+/** Replace `into`'s content with the card for `view`. Leaves `into`'s lifecycle classes (in, leaving) alone. */
+export function renderCard(doc: Document, view: CardView, into: HTMLElement): void {
+  const row = node(doc, 'div', 'row');
+  view.columns.forEach((column, i) => {
+    if (i > 0) row.append(node(doc, 'span', 'divider'));
+    const col = node(doc, 'div', `col col-${column.platform}`);
+    col.append(node(doc, 'span', 'platform', column.title));
+    const caps = node(doc, 'div', 'caps');
+    if (column.keys === null) {
+      caps.append(node(doc, 'span', 'none', '–'));
+    } else {
+      column.keys.forEach((key, k) => {
+        if (k > 0) caps.append(node(doc, 'span', 'plus', '+'));
+        caps.append(node(doc, 'kbd', 'cap', key));
+      });
+    }
+    col.append(caps);
+    row.append(col);
+  });
+
+  const parts: HTMLElement[] = [row];
+  if (view.action !== undefined) parts.push(node(doc, 'div', 'action', view.action));
+  if (view.app !== undefined) parts.push(node(doc, 'div', 'app', view.app));
+  if (view.repeat !== undefined) parts.push(node(doc, 'span', 'repeat', `×${view.repeat}`));
+  into.replaceChildren(...parts);
+
+  into.classList.toggle('held', view.held);
+  into.classList.toggle('unknown', view.unknown);
+  into.setAttribute('aria-label', ariaLabel(view));
+}
+
+export interface StackTimers {
+  /** Run after the next paint so the enter transition plays. */
+  readonly frame: (fn: () => void) => void;
+}
+
+const defaultTimers: StackTimers = {
+  frame: (fn) => requestAnimationFrame(() => requestAnimationFrame(fn)),
+};
+
+interface Card {
+  readonly el: HTMLElement;
+  badge: BadgeModel;
+  timer: ReturnType<typeof setTimeout> | undefined;
+}
+
+/** The visible cards: newest at the bottom, at most `maxCards`, each fading `holdMs` after its last update. */
+export class CardStack {
+  readonly #doc: Document;
+  readonly #root: HTMLElement;
+  readonly #timers: StackTimers;
+  readonly #cards = new Map<string, Card>();
+  #config: OverlayConfig;
+
+  constructor(doc: Document, root: HTMLElement, config: OverlayConfig, timers: StackTimers = defaultTimers) {
+    this.#doc = doc;
+    this.#root = root;
+    this.#timers = timers;
+    this.#config = config;
+    this.#applyCss();
+  }
+
+  setConfig(config: OverlayConfig): void {
+    this.#config = config;
+    this.#applyCss();
+    for (const card of this.#cards.values()) renderCard(this.#doc, cardView(card.badge, config), card.el);
+    this.#evict();
+  }
+
+  show(badge: BadgeModel): void {
+    const existing = this.#cards.get(badge.id);
+    if (existing) {
+      existing.badge = badge;
+      renderCard(this.#doc, cardView(badge, this.#config), existing.el);
+      existing.el.classList.remove('bump');
+      void existing.el.offsetWidth; // restart the bump animation
+      existing.el.classList.add('bump');
+      this.#schedule(existing);
+      return;
+    }
+
+    const el = node(this.#doc, 'section', 'card');
+    el.setAttribute('role', 'status');
+    renderCard(this.#doc, cardView(badge, this.#config), el);
+    this.#root.append(el); // newest at the bottom
+    const card: Card = { el, badge, timer: undefined };
+    this.#cards.set(badge.id, card);
+    this.#timers.frame(() => el.classList.add('in'));
+    this.#schedule(card);
+    this.#evict();
+  }
+
+  #schedule(card: Card): void {
+    if (card.timer !== undefined) clearTimeout(card.timer);
+    card.timer = card.badge.held ? undefined : setTimeout(() => this.#remove(card.badge.id), this.#config.holdMs);
+  }
+
+  #remove(id: string): void {
+    const card = this.#cards.get(id);
+    if (!card) return;
+    this.#cards.delete(id);
+    if (card.timer !== undefined) clearTimeout(card.timer);
+    card.el.classList.remove('in');
+    card.el.classList.add('leaving');
+    setTimeout(() => card.el.remove(), this.#config.fadeMs);
+  }
+
+  #evict(): void {
+    while (this.#cards.size > this.#config.maxCards) {
+      const oldest = this.#cards.keys().next().value;
+      if (oldest === undefined) break;
+      this.#remove(oldest);
+    }
+  }
+
+  #applyCss(): void {
+    this.#root.style.setProperty('--enter-ms', `${this.#config.enterMs}ms`);
+    this.#root.style.setProperty('--fade-ms', `${this.#config.fadeMs}ms`);
+  }
+}

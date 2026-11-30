@@ -2,6 +2,17 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 5 (badges) choices
+
+- **Overlay config** (`src/shared/config.ts`): columns, hold, fade, enter, card limit and app name, sent main → renderer over a second IPC channel. Until the settings window (phase 9) it comes from flags: `--columns=win,mac,linux` and `--show-app`. Untrusted values are clamped (hold 0.5–10 s, fade ≤ 2 s, 1–5 cards).
+- **Linux column (D13):** off by default; when on, it is hidden on any card where it matches Windows, so it only appears when Linux really differs (e.g. VS Code Format Document: Ctrl+Shift+I).
+- **Renderer split:** `renderer/cards.ts` holds the card view, DOM building (textContent only, plus an `aria-label` per card) and the stack with its timers; `overlay.ts` only wires IPC. Tested in happy-dom with fake timers: 2 s hold, 300 ms fade, refresh on update, held until release, newest at the bottom, three-card limit, config changes and markup-in-labels.
+- **Long action names** are truncated with an ellipsis; cards never exceed the overlay width.
+- **Demo now switches to VS Code** after the Photoshop scenes (Format Document, Toggle Terminal) to show per-platform keys and the Linux column. `npm run screenshots` captures with all three columns enabled.
+- **Tests get their own tsconfig** (`tsconfig.test.json`, Node + DOM types) so renderer code can be tested without adding DOM types to the main process.
+- **Dev-only renderer log:** renderer warnings and errors are forwarded to the terminal when running from source.
+- **One flaky capture:** the first screenshot run after this change showed empty scenes after the Space hold. Two reruns were identical and correct, with no renderer errors; watch for it if it recurs.
+
 ## 2026-11-30 — Phase 4 (keyboard hook) choices
 
 - **Pinned pack until phase 6:** live mode labels every shortcut with the Photoshop pack. `--pack=<app id>` picks another bundled pack, `--pack=none` shows keycaps only (e.g. `npm run dev -w @nkeys/desktop -- -- --pack=microsoft.vscode`). Phase 6 replaces this with focused-app detection.

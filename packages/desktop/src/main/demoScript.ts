@@ -1,13 +1,19 @@
 import { KEYCODES, type KeyName, type Platform, type RawKeyEvent } from '@nkeys/core';
 
-/** Demo mode replays a short Photoshop session without the keyboard hook (PLAN §3 additions). */
+/** Demo mode replays a short session without the keyboard hook (PLAN §3 additions). */
 export const DEMO_APP_ID = 'adobe.photoshop';
 
-export interface DemoStep {
-  /** Milliseconds from the start of the loop. */
-  readonly at: number;
-  readonly event: Omit<RawKeyEvent, 'time'>;
-}
+export type DemoStep =
+  | {
+      /** Milliseconds from the start of the loop. */
+      readonly at: number;
+      readonly event: Omit<RawKeyEvent, 'time'>;
+    }
+  | {
+      readonly at: number;
+      /** Switch the active pack, as the focused-app detector will in phase 6. */
+      readonly pack: string;
+    };
 
 export interface DemoShot {
   readonly at: number;
@@ -24,7 +30,7 @@ export interface DemoScript {
 
 const KEY_GAP_MS = 30;
 
-/** Pure: the scripted key events for one loop, using the platform's own physical modifiers. */
+/** Pure: the scripted key events for one loop, using the platform's own physical keys. */
 export function demoScript(platform: Platform): DemoScript {
   const mod: KeyName = platform === 'mac' ? 'Meta' : 'Ctrl';
   const steps: DemoStep[] = [];
@@ -37,13 +43,14 @@ export function demoScript(platform: Platform): DemoScript {
     for (const n of names) key('down', n, (t += KEY_GAP_MS));
     for (const n of [...names].reverse()) key('up', n, (t += KEY_GAP_MS));
   };
-  /** Hold a key with OS auto-repeat (500 ms delay, then every 33 ms). */
+  /** Hold a key with OS auto-repeat (500 ms delay, then every `repeatEvery` ms). */
   const hold = (at: number, name: KeyName, until: number, repeatEvery = 33): void => {
     key('down', name, at);
     for (let t = at + 500; t < until; t += repeatEvery) key('down', name, t);
     key('up', name, until);
   };
 
+  // Photoshop
   chord(500, mod, 'J'); // Duplicate Layer
   chord(1_100, mod, 'T'); // Free Transform
   hold(1_700, 'BracketRight', 2_300, 50); // Increase Brush Size ×3
@@ -51,6 +58,12 @@ export function demoScript(platform: Platform): DemoScript {
   hold(5_200, 'Space', 7_600); // Hand Tool (hold)
   chord(8_600, mod, 'Alt', 'G'); // Create Clipping Mask
   chord(9_400, mod, 'Q'); // not in the pack: keycaps only
+
+  // VS Code: shortcuts whose keys differ per platform
+  steps.push({ at: 11_000, pack: 'microsoft.vscode' });
+  if (platform === 'linux') chord(11_200, 'Ctrl', 'Shift', 'I');
+  else chord(11_200, 'Shift', 'Alt', 'F'); // Format Document
+  chord(11_800, 'Ctrl', 'Backquote'); // Toggle Terminal: Ctrl+` everywhere, ⌃` on macOS
 
   steps.sort((a, b) => a.at - b.at);
 
@@ -64,7 +77,9 @@ export function demoScript(platform: Platform): DemoScript {
       { at: 6_800, name: '05-space-held' },
       { at: 9_000, name: '06-clipping-mask' },
       { at: 9_800, name: '07-unknown-shortcut' },
+      { at: 11_600, name: '08-vscode-format-document' },
+      { at: 12_200, name: '09-vscode-toggle-terminal' },
     ],
-    loopMs: 12_500,
+    loopMs: 14_500,
   };
 }

@@ -144,10 +144,30 @@ body.backdrop {
   background: var(--card-border);
 }
 
+.card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .action {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 13px;
   color: var(--action);
   letter-spacing: 0.01em;
+}
+
+.app {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card.unknown .row {
+  padding-bottom: 2px;
 }
 
 .repeat {

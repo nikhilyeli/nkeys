@@ -18,7 +18,7 @@ export interface DemoRun {
   readonly done: Promise<void>;
 }
 
-/** Replay the scripted Photoshop session through the real engine and packs, on real timers. */
+/** Replay the scripted session (Photoshop, then VS Code) through the real engine and packs, on real timers. */
 export function startDemo(options: DemoOptions): DemoRun {
   const script = demoScript(options.platform);
   const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -40,6 +40,10 @@ export function startDemo(options: DemoOptions): DemoRun {
     const start = Date.now();
     for (const step of script.steps) {
       after(step.at, () => {
+        if ('pack' in step) {
+          engine.setPack(options.store.active(step.pack) ?? null);
+          return;
+        }
         for (const badge of engine.handle({ ...step.event, time: start + step.at })) options.send(badge);
       });
     }

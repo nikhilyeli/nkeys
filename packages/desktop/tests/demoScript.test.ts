@@ -8,7 +8,13 @@ function play(platform: Platform): BadgeModel[] {
   store.setLayer('bundled', loadBundledPacks().packs);
   const engine = new Engine({ platform });
   engine.setPack(store.active(DEMO_APP_ID) ?? null);
-  return demoScript(platform).steps.flatMap((s) => engine.handle({ ...s.event, time: s.at }));
+  return demoScript(platform).steps.flatMap((s) => {
+    if ('pack' in s) {
+      engine.setPack(store.active(s.pack) ?? null);
+      return [];
+    }
+    return engine.handle({ ...s.event, time: s.at });
+  });
 }
 
 describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform) => {
@@ -26,6 +32,8 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
       'Hand Tool (hold)',
       'Create Clipping Mask',
       '(Mod+Q)',
+      'Format Document',
+      'Toggle Terminal',
     ]);
   });
 
@@ -38,6 +46,19 @@ describe.each<Platform>(['win', 'mac', 'linux'])('demo script on %s', (platform)
   it('holds Space until release', () => {
     const space = badges.filter((b) => b.combo === 'Space');
     expect(space.map((b) => b.held)).toEqual([true, false]);
+  });
+
+  it('shows per-platform keys for VS Code', () => {
+    expect(badges.find((b) => b.action === 'Format Document')?.columns).toEqual({
+      win: ['Alt', 'Shift', 'F'],
+      mac: ['⌥', '⇧', 'F'],
+      linux: ['Ctrl', 'Shift', 'I'],
+    });
+    expect(badges.find((b) => b.action === 'Toggle Terminal')?.columns).toEqual({
+      win: ['Ctrl', '`'],
+      mac: ['⌃', '`'],
+      linux: ['Ctrl', '`'],
+    });
   });
 
   it('uses the same neutral combos on every platform', () => {
