@@ -6,6 +6,11 @@ name: Publish catalog and site
 on:
   push:
     branches: [main]
+    # Only when shortcut data or the catalog code changes, so apps don't re-download identical packs.
+    paths:
+      - 'packages/catalog/packs/**'
+      - 'packages/catalog/src/**'
+      - 'tools/catalog/**'
   workflow_dispatch:
 
 permissions:
