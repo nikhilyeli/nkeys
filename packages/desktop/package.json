@@ -21,6 +21,7 @@
     "@nkeys/catalog": "0.0.0",
     "@nkeys/core": "0.0.0",
     "@nkeys/importers": "0.0.0",
+    "get-windows": "10.0.0",
     "uiohook-napi": "1.5.5"
   },
   "devDependencies": {

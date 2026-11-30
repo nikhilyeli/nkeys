@@ -2,13 +2,13 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 5 (badges)** — live shortcuts with polished cards; labels use the Photoshop pack until app detection lands in phase 6. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 6 (app detection)** — labels follow the focused app; a tray icon lets you pin a pack or quit. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Demo: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size"](docs/screenshots/03-brush-size-repeat.png)
 
 ![Demo: VS Code Format Document with different keys on Windows, macOS and Linux](docs/screenshots/08-vscode-format-document.png)
 
-More in [docs/screenshots](docs/screenshots). Quit the dev app with Ctrl+C in its terminal (tray menu comes in phase 9).
+More in [docs/screenshots](docs/screenshots). Quit from the tray icon, or with Ctrl+C in its terminal.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ The Electron binary downloads on first `npm run dev` (about 100 MB), not during 
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start nKeys with the keyboard hook (Photoshop labels for now) |
+| `npm run dev` | Start nKeys with the keyboard hook; labels follow the focused app |
 | `npm run demo` | Overlay replays sample Photoshop shortcuts (no keyboard hook needed) |
 | `npm run screenshots` | Run the demo once and save a PNG per scene to `docs/screenshots/` |
 | `npm test` | Unit tests (Vitest) for all packages |
@@ -44,7 +44,7 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | --- | --- |
 | `--columns=win,mac,linux` | Platform columns to show (default `win,mac`). Linux hides itself when it matches Windows. |
 | `--show-app` | Show the app name on each card |
-| `--pack=<app id>` / `--pack=none` | Label shortcuts with another bundled pack, or show keycaps only |
+| `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
 
 ## Permissions and limits
 

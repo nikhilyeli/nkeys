@@ -2,6 +2,15 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 6 (active app + packs) choices
+
+- **get-windows 10.0.0 (MIT)** detects the focused app: a prebuilt N-API addon on Windows (downloaded from the project's GitHub Releases by `node-pre-gyp` at install; missing binary means "no window", not a crash), a bundled helper on macOS, `xprop` on Linux X11. Loaded lazily. On macOS it runs with `accessibilityPermission: false, screenRecordingPermission: false`: nKeys needs only the bundle id, never window titles. Packaging (phase 10) must unpack its binaries from asar.
+- **Identity:** exe name (Windows), bundle id (macOS), WM_CLASS (Linux) plus process id. Window titles are dropped immediately and never logged.
+- **Polling:** every 500 ms after the previous lookup finishes (lookups never overlap), only while the hook runs. A lookup error is logged once per distinct message and polling continues.
+- **Selection:** automatic by default. nKeys' own windows and failed lookups keep the previous pack, so opening the tray menu doesn't flicker. An app without a pack shows keycaps only.
+- **Tray (early, minimal):** status, which pack is labelling shortcuts, a "Shortcut pack" submenu (Automatic, each pack with drafts marked, None), and Quit. The icon is drawn in code (keycap outline; template image on macOS) until real icons arrive with packaging. Phase 9 adds pause, display picker and settings.
+- **Flags:** `--pack` now pins (`--pack=<app id>`, `--pack=none`, `--pack=auto` = default).
+
 ## 2026-11-30 — Phase 5 (badges) choices
 
 - **Overlay config** (`src/shared/config.ts`): columns, hold, fade, enter, card limit and app name, sent main → renderer over a second IPC channel. Until the settings window (phase 9) it comes from flags: `--columns=win,mac,linux` and `--show-app`. Untrusted values are clamped (hold 0.5–10 s, fade ≤ 2 s, 1–5 cards).
