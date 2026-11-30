@@ -11,13 +11,15 @@
     "predemo": "npm run ensure-electron",
     "demo": "electron-vite dev -- --demo",
     "prescreenshots": "npm run ensure-electron",
-    "screenshots": "npm run screenshots:dark && npm run screenshots:light",
+    "screenshots": "npm run screenshots:dark && npm run screenshots:light && npm run screenshots:mac && npm run screenshots:linux",
     "screenshots:dark": "electron-vite dev -- --screenshots=../../docs/screenshots/dark --columns=win,mac,linux --theme=dark",
     "screenshots:light": "electron-vite dev -- --screenshots=../../docs/screenshots/light --columns=win,mac,linux --theme=light",
     "build": "electron-vite build",
     "prepreview": "npm run ensure-electron",
     "preview": "electron-vite preview",
-    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.test.json"
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json && tsc -p tsconfig.test.json",
+    "screenshots:mac": "electron-vite dev -- --screenshots=../../docs/screenshots/macos --demo-platform=mac --columns=mac,win --backdrop=mac --theme=dark",
+    "screenshots:linux": "electron-vite dev -- --screenshots=../../docs/screenshots/linux --demo-platform=linux --columns=linux,mac --backdrop=linux --theme=dark"
   },
   "dependencies": {
     "@nkeys/catalog": "0.0.0",

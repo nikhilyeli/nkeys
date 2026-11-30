@@ -3,7 +3,17 @@ import { CardStack } from './cards';
 
 const params = new URLSearchParams(location.search);
 // Screenshot mode only: a stand-in desktop behind the overlay.
-if (params.get('backdrop') === '1') document.body.classList.add('backdrop');
+const backdrop = params.get('backdrop');
+if (backdrop) {
+  document.body.classList.add('backdrop');
+  if (backdrop === 'mac' || backdrop === 'linux') {
+    document.body.classList.add(`backdrop-${backdrop}`);
+    const label = document.createElement('div');
+    label.className = 'backdrop-label';
+    label.textContent = backdrop === 'mac' ? 'macOS' : 'Linux';
+    document.body.append(label);
+  }
+}
 
 function applyTheme(config: OverlayConfig): void {
   const { theme, accent, opacity } = themeAttributes(config);

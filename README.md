@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="nKeys logo: a keycap with a hand-drawn N" width="120" /></p>
+
 # nKeys
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
@@ -10,7 +12,13 @@ Status: **phase 8 (online catalog)** — shortcuts update from the published cat
 
 ![Every-key mode: typed text in one card, then Enter](docs/screenshots/dark/11-every-key-enter.png)
 
-More in [docs/screenshots/dark](docs/screenshots/dark) and [docs/screenshots/light](docs/screenshots/light). Quit from the tray icon, or with Ctrl+C in its terminal.
+On macOS (macOS column first) and Linux (Linux column first):
+
+![macOS demo: ⌘J and ⌘T with their Windows equivalents](docs/screenshots/macos/03-brush-size-repeat.png)
+
+![Linux demo: Format Document with Linux and macOS keys](docs/screenshots/linux/08-vscode-format-document.png)
+
+More in [dark](docs/screenshots/dark), [light](docs/screenshots/light), [macOS](docs/screenshots/macos) and [Linux](docs/screenshots/linux). Quit from the tray icon, or with Ctrl+C in its terminal.
 
 ## Requirements
 
@@ -48,7 +56,7 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 
 | Flag | Effect |
 | --- | --- |
-| `--columns=win,mac,linux` | Platform columns to show (default `win,mac`). Linux hides itself when it matches Windows. |
+| `--columns=mac,win` | Platform columns, in order: the first is your primary platform (default `win,mac`). A Windows/Linux column that repeats the other is hidden. |
 | `--show-app` | Show the app name on each card |
 | `--theme=auto\|light\|dark` | Theme (default: match the system) |
 | `--accent=blue\|violet\|green\|amber\|rose\|graphite` | Colour preset |

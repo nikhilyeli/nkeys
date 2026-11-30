@@ -102,8 +102,9 @@ describe('overlay config', () => {
     expect(themeAttributes({ ...DEFAULT_OVERLAY_CONFIG, theme: 'dark', accent: 'green' })).toEqual({ theme: 'dark', accent: 'green', opacity: '0.94' });
   });
 
-  it('parses a columns list into canonical order, ignoring unknowns and repeats', () => {
-    expect(parseColumns('linux,win,mac,win')).toEqual(['win', 'mac', 'linux']);
+  it('parses a columns list in the given order (primary platform first), ignoring unknowns and repeats', () => {
+    expect(parseColumns('linux,win,mac,win')).toEqual(['linux', 'win', 'mac']);
+    expect(parseColumns('mac,win')).toEqual(['mac', 'win']);
     expect(parseColumns(' mac ')).toEqual(['mac']);
     expect(parseColumns('ios,nope')).toBeUndefined();
     expect(parseColumns('')).toBeUndefined();
@@ -112,7 +113,7 @@ describe('overlay config', () => {
   it('keeps valid fields and falls back to defaults for the rest', () => {
     expect(sanitizeConfig({ columns: ['linux', 'win'], showApp: true, holdMs: 'x' })).toEqual({
       ...DEFAULT_OVERLAY_CONFIG,
-      columns: ['win', 'linux'],
+      columns: ['linux', 'win'],
       showApp: true,
     });
     expect(sanitizeConfig(null)).toEqual(DEFAULT_OVERLAY_CONFIG);

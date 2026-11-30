@@ -28,10 +28,16 @@ export interface CardView {
 const sameKeys = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
   a !== null && b !== null && a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** D13: the configured columns, minus Linux when Windows is shown with the same keys. */
+/**
+ * D13: the configured columns in order, minus a Windows/Linux column that repeats the other one shown earlier
+ * (Windows-first hides a matching Linux; Linux-first hides a matching Windows).
+ */
 export function visibleColumns(badge: BadgeModel, columns: readonly Platform[]): Platform[] {
-  const showsWin = columns.includes('win');
-  return columns.filter((p) => !(p === 'linux' && showsWin && sameKeys(badge.columns.linux, badge.columns.win)));
+  const twin: Partial<Record<Platform, Platform>> = { win: 'linux', linux: 'win' };
+  return columns.filter((p, i) => {
+    const other = twin[p];
+    return !(other && columns.indexOf(other) !== -1 && columns.indexOf(other) < i && sameKeys(badge.columns[p], badge.columns[other]));
+  });
 }
 
 export function cardView(badge: BadgeModel, config: OverlayConfig): CardView {

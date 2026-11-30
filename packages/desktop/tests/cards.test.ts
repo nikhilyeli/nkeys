@@ -36,6 +36,15 @@ describe('visibleColumns (D13)', () => {
     expect(visibleColumns(formatDoc, ALL.columns)).toEqual(['win', 'mac', 'linux']);
   });
 
+  it('follows the configured order, so a Mac user can see macOS first', () => {
+    expect(visibleColumns(badge(), ['mac', 'win'])).toEqual(['mac', 'win']);
+  });
+
+  it('with Linux first, hides Windows when it matches Linux (the later duplicate goes)', () => {
+    expect(visibleColumns(badge(), ['linux', 'mac', 'win'])).toEqual(['linux', 'mac']);
+    expect(visibleColumns(formatDoc, ['linux', 'mac', 'win'])).toEqual(['linux', 'mac', 'win']);
+  });
+
   it('keeps Linux when Windows is not shown', () => {
     expect(visibleColumns(badge(), ['mac', 'linux'])).toEqual(['mac', 'linux']);
   });

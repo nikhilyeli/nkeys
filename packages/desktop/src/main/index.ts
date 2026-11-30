@@ -59,6 +59,10 @@ interface Flags {
   readonly managerShots: string | undefined;
   /** `--catalog-url=https://…/index.json`: download the catalog from somewhere else (testing). */
   readonly catalogUrl: string;
+  /** Demo/screenshots only: replay as if on this platform (`--demo-platform=mac|linux|win`). */
+  readonly demoPlatform: Platform | undefined;
+  /** Screenshots only: stand-in desktop behind the overlay (`--backdrop=mac|linux`). */
+  readonly backdrop: string;
 }
 
 function parseFlags(argv: readonly string[]): Flags {
@@ -82,6 +86,8 @@ function parseFlags(argv: readonly string[]): Flags {
     diagnostics: argv.includes('--diagnostics'),
     managerShots: value('manager-shots') ? resolve(process.cwd(), value('manager-shots') ?? '') : undefined,
     catalogUrl: value('catalog-url')?.startsWith('https://') ? (value('catalog-url') ?? DEFAULT_CATALOG_URL) : DEFAULT_CATALOG_URL,
+    demoPlatform: (['win', 'mac', 'linux'] as const).find((p) => p === value('demo-platform')),
+    backdrop: value('backdrop') === 'mac' || value('backdrop') === 'linux' ? (value('backdrop') ?? '1') : '1',
   };
 }
 
@@ -560,7 +566,7 @@ async function main(): Promise<void> {
     flags.screenshotsDir || flags.managerShots ? undefined : new SettingsStore(nodeIo, join(app.getPath('userData'), 'settings.json'));
   const saved = settingsStore ? await settingsStore.load() : DEFAULT_SETTINGS;
 
-  const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: '1' } } : {});
+  const overlay = new Overlay(flags.screenshotsDir ? { rendererQuery: { backdrop: flags.backdrop } } : {});
   await overlay.ready;
   const listeners: ((s: Settings) => void)[] = [];
   const prefs = createPrefs(saved, flags.overrides, settingsStore, (s) => {
@@ -572,7 +578,7 @@ async function main(): Promise<void> {
   overlay.applyPlacement(prefs.current().overlay);
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
-  if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
+  if (flags.demo) await runDemo(overlay, store, flags.demoPlatform ?? platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
   else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots, flags.catalogUrl);
 }
 

@@ -170,6 +170,7 @@ describe('trayIconBitmap', () => {
     expect(alpha(0, 0)).toBe(0); // rounded corner
     expect(alpha(size / 2, 2)).toBe(255); // top edge
     expect(alpha(size / 2, 9)).toBe(0); // inside
+    expect(alpha(Math.round(size * 0.34), Math.round(size * 0.5))).toBe(255); // left stem of the N
     // blue channel first (BGRA)
     expect(buf[(2 * size + size / 2) * 4]).toBe(255);
   });

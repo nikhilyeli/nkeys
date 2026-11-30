@@ -2,6 +2,12 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Logo, column order, macOS/Linux demo screenshots (user requests)
+
+- **Logo** (`assets/logo.svg`): a dark 3D keycap with a hand-drawn, curved "N" in one blue→violet stroke (the accent colours). The tray icon now draws a simple "N" on its keycap. App icons (.ico/.icns) come from this in phase 10.
+- **Column order:** `columns` keeps the order given, so the first column is the user's primary platform (`mac,win` for a Mac user). Of a Windows/Linux pair with the same keys, the later one is hidden, so Linux-first setups show Linux.
+- **Platform demo screenshots:** `--demo-platform=mac|linux` replays the demo as if captured there (⌘ on macOS), `--backdrop=mac|linux` uses a stand-in wallpaper with a platform label (not OS chrome). `npm run screenshots` now also writes `docs/screenshots/macos` and `docs/screenshots/linux`. These are illustrations from Windows, not captures on real Macs or Linux machines.
+
 ## 2026-11-30 — Phase 8: catalog published from this repo (user made it public)
 
 - **No separate nkeys-catalog repo (D8 changed):** the user made `nikhilyeli/nkeys` public, so the catalog is built from this repo's packs (`packages/catalog/packs`) and published by CI to a fixed GitHub release tagged `catalog` (index.json + one file per pack, SHA-256 each). Download address: `https://github.com/nikhilyeli/nkeys/releases/download/catalog/index.json`, no sign-in needed.

@@ -1,4 +1,4 @@
-import { PLATFORMS, isPlatform, type Platform } from '@nkeys/core';
+import { isPlatform, type Platform } from '@nkeys/core';
 
 /** Light, Dark, or follow the OS (default; D15). */
 export const THEMES = ['auto', 'light', 'dark'] as const;
@@ -72,13 +72,13 @@ export const DEFAULT_OVERLAY_CONFIG: OverlayConfig = {
   italic: false,
 };
 
+/** Valid platforms in the given order (the first is the primary column), without repeats. */
 function canonicalColumns(values: readonly unknown[]): Platform[] | undefined {
-  const set = new Set(values.filter((v): v is Platform => typeof v === 'string' && isPlatform(v)));
-  const columns = PLATFORMS.filter((p) => set.has(p));
+  const columns = [...new Set(values.filter((v): v is Platform => typeof v === 'string' && isPlatform(v)))];
   return columns.length > 0 ? columns : undefined;
 }
 
-/** Parse `win,mac,linux` (any order) into canonical order. Undefined if nothing valid. */
+/** Parse `mac,win,linux`, keeping the order (primary platform first). Undefined if nothing valid. */
 export function parseColumns(text: string): Platform[] | undefined {
   return canonicalColumns(text.split(',').map((s) => s.trim()));
 }
