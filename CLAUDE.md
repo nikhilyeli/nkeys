@@ -7,7 +7,7 @@ Settled decisions and findings: docs/decisions.md
 Original brief (history only, do not edit): docs/Photoshop Keystroke Visualizer Build Plan.md
 
 ## Status
-- Phases 0–2 done (branches phase-0/scaffold, phase-1/core, phase-2/catalog). Phase 3 (overlay window + demo mode) done on phase-3/overlay; manual checks passed on Windows (2026-11-30). Phase 4 (keyboard hook + permissions) built on phase-4/hook; manual checks (shortcuts with Photoshop focused, macOS permission guidance) waiting on the user. Next: phase 5 (badges). Decisions D1–D14 in docs/PLAN.md §3 still open (defaults assumed).
+- Phases 0–2 done (branches phase-0/scaffold, phase-1/core, phase-2/catalog). Phase 3 (overlay window + demo mode) done on phase-3/overlay; manual checks passed on Windows (2026-11-30). Phase 4 (keyboard hook + permissions) done on phase-4/hook; manual checks passed on Windows (2026-11-30). Next: phase 5 (badges). Decisions D1–D14 in docs/PLAN.md §3 still open (defaults assumed).
 - Findings that changed the plan are in docs/decisions.md (TypeScript 6.0.3 pin, Electron lazy download, phase 1 interpretations of D2/D7, phase 2 pack-format choices, phase 3 overlay size and early badge rendering, phase 4 hook and permission handling).
 
 ## Rules

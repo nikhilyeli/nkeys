@@ -13,6 +13,7 @@ Settled decisions and findings that change the plan. Newest first.
 - **Silent-hook hint:** if no key event arrives within 30 s, one log line suggests checking permissions. Only "any event yet" is tracked, never which keys.
 - **Resets:** lock, unlock, suspend and resume reset held keys. The hook stops on quit and on Ctrl+C (SIGINT/SIGTERM).
 - **Not yet:** "restart hook" and pause live in the tray (phase 9).
+- **Manual checks passed (Windows, 2026-11-30):** shortcuts with Photoshop focused, typing in text fields, no stuck modifier after lock/unlock. Still to run on macOS (including the permission flow) and Linux X11.
 
 ## 2026-11-30 — Phase 3 (overlay window) choices
 
