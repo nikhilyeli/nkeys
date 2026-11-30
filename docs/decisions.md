@@ -2,6 +2,17 @@
 
 Settled decisions and findings that change the plan. Newest first.
 
+## 2026-11-30 — Phase 7b (Shortcut Manager and directory) choices
+
+- **One window for the Manager and the in-app library (D23, D24a):** tray › **Shortcuts…** opens a normal (focusable) window: apps on the left with counts and draft tags, a table of every shortcut with Windows, macOS and Linux keycaps and where it comes from (Built-in, Catalog, Imported, Yours), and search across actions, keys (as typed, e.g. `ctrl+j`, or as keycaps, e.g. `⌘j`) and app names; Ctrl+F focuses search.
+- **Editing:** click a row (or Add shortcut) to edit the name and each platform's keys, typed in that platform's notation or captured with **Record** (the Meta key records as Cmd for macOS, Win/Super elsewhere); Hold; Save, Remove (hides it, even a built-in one) and Reset to default (drops your change). Keys are validated as you type and again in the main process.
+- **User shortcut folder (D24b):** `userData/packs/<app id>.json`, the highest layer; the Manager writes there and hand edits are picked up live (folder watched, debounced, nKeys' own writes skipped). Tray › **Open shortcuts folder** and a button in the Manager open it. A user binding sets all platforms' keys for that id (not `keysOnly`).
+- **Security:** the Manager is sandboxed with its own preload (`window.nkeysManager`) and CSP; navigation and new windows are blocked; IPC handlers answer only the Manager window, and every edit is validated (`sanitizeEdit`: shapes, lengths, platforms) before use.
+- **Preload bundling fix:** with two preloads, electron-vite split shared code into a chunk the sandbox can't load (`require("./chunks/…")`), which would have broken the overlay too. Preloads now build with `isolatedEntries: true` and `externalizeDeps: false`, so each is one standalone file.
+- **While editing,** the Linux and Source columns are hidden so the table stays readable (they're in the edit panel).
+- **Dev-only `--manager-shots=<dir>`** captures the Manager (all apps, a search, the edit panel) into `docs/screenshots/manager`.
+- **Online website (D24c)** stays with phase 8 (catalog).
+
 ## 2026-11-30 — Phase 7a (themes and key display) choices
 
 - **Themes (D15):** CSS colour tokens; dark by default, light when the OS is light and the theme is "Match system" (the default), or forced Light/Dark. Six colour presets (Blue, Violet, Green, Amber, Rose, Graphite) set the accent; card opacity 0.5–1. Electron follows the OS appearance, so "Match system" switches live.

@@ -19,7 +19,16 @@ const state = (over: Partial<TrayState> = {}): TrayState => ({
   ...over,
 });
 
-const actions = () => ({ choose: vi.fn(), quit: vi.fn(), importFile: vi.fn(), setDisplayMode: vi.fn(), setTheme: vi.fn(), setAccent: vi.fn() });
+const actions = () => ({
+  choose: vi.fn(),
+  quit: vi.fn(),
+  importFile: vi.fn(),
+  openManager: vi.fn(),
+  openFolder: vi.fn(),
+  setDisplayMode: vi.fn(),
+  setTheme: vi.fn(),
+  setAccent: vi.fn(),
+});
 type Item = ReturnType<typeof trayMenuTemplate>[number];
 const find = (items: readonly Item[], label: string): Item | undefined => items.find((i) => i.label === label);
 const packMenu = (items: readonly Item[]) => (find(items, 'Shortcut pack')?.submenu ?? []) as Item[];
@@ -32,7 +41,9 @@ describe('trayMenuTemplate', () => {
       'Labels: Adobe Photoshop',
       'separator',
       'Shortcut pack',
+      'Shortcuts…',
       'Import shortcuts…',
+      'Open shortcuts folder',
       'Show',
       'Theme',
       'separator',
@@ -75,6 +86,8 @@ describe('trayMenuTemplate', () => {
     click(find(sub, 'None (keycaps only)'));
     click(find(sub, 'Automatic (focused app)'));
     click(find(items, 'Import shortcuts…'));
+    click(find(items, 'Shortcuts…'));
+    click(find(items, 'Open shortcuts folder'));
     click(find(items, 'Quit nKeys'));
     expect(a.choose.mock.calls).toEqual([
       [{ mode: 'pinned', packId: 'microsoft.vscode' }],
@@ -82,6 +95,8 @@ describe('trayMenuTemplate', () => {
       [{ mode: 'auto' }],
     ]);
     expect(a.importFile).toHaveBeenCalledOnce();
+    expect(a.openManager).toHaveBeenCalledOnce();
+    expect(a.openFolder).toHaveBeenCalledOnce();
     expect(a.quit).toHaveBeenCalledOnce();
   });
 

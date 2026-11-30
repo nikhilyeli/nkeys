@@ -13,14 +13,20 @@ export default defineConfig({
   },
   preload: {
     build: {
-      externalizeDeps: { exclude: workspacePackages },
-      rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts') } },
+      // Sandboxed preloads can't load other local files: build each one standalone, with everything bundled.
+      isolatedEntries: true,
+      externalizeDeps: false,
+      rollupOptions: {
+        input: { index: resolve(__dirname, 'src/preload/index.ts'), manager: resolve(__dirname, 'src/preload/manager.ts') },
+      },
     },
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
     build: {
-      rollupOptions: { input: { index: resolve(__dirname, 'src/renderer/index.html') } },
+      rollupOptions: {
+        input: { index: resolve(__dirname, 'src/renderer/index.html'), manager: resolve(__dirname, 'src/renderer/manager.html') },
+      },
     },
   },
 });

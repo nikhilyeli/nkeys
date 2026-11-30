@@ -14,6 +14,7 @@
     "tests",
     "src/shared",
     "src/renderer/cards.ts",
-    "src/preload/api.d.ts"
+    "src/preload/api.d.ts",
+    "src/preload/managerApi.d.ts"
   ]
 }

@@ -1,7 +1,16 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ]
   },
-  "include": ["src/renderer", "src/shared", "src/preload/api.d.ts"]
+  "include": [
+    "src/renderer",
+    "src/shared",
+    "src/preload/api.d.ts",
+    "src/preload/managerApi.d.ts"
+  ]
 }

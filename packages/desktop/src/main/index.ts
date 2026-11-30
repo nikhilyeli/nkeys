@@ -1,17 +1,21 @@
 import { loadBundledPacks, PackStore, shortcutsOf, type Pack } from '@nkeys/catalog';
 import type { DisplayMode, Platform } from '@nkeys/core';
-import { app, dialog, powerMonitor } from 'electron';
+import { app, dialog, ipcMain, powerMonitor, shell } from 'electron';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ACCENTS, THEMES, parseColumns, type Accent, type OverlayConfig, type Theme } from '../shared/config';
+import { IPC } from '../shared/ipc';
+import { sanitizeEdit, type EditOutcome, type ManagerLook } from '../shared/managerTypes';
 import { ActiveAppWatcher } from './activeApp';
 import { startDemo } from './demo';
-import { FileWatcher, nodeIo } from './fileWatcher';
+import { FileWatcher, FolderWatcher, nodeIo } from './fileWatcher';
 import { detectForeground } from './foreground';
 import { KeyboardHook } from './hook';
 import { ImportManager, defaultImportSources } from './imports';
 import { LiveSession } from './liveSession';
+import { buildManagerApps } from './managerModel';
+import { ManagerWindow } from './managerWindow';
 import { Overlay } from './overlayWindow';
 import { PackSelector, type PackChoice } from './packSelector';
 import { DEFAULT_SETTINGS, SettingsStore, effectiveSettings, withoutOverride, type Settings, type SettingsOverrides } from './settings';
@@ -19,6 +23,7 @@ import { accessibilityTrusted, showGuidance, waitForAccessibility } from './perm
 import { guidanceFor, hookPreflight } from './preflight';
 import { AppTray } from './tray';
 import type { TrayPack } from './trayMenu';
+import { UserPacks } from './userPacks';
 
 function currentPlatform(): Platform {
   if (process.platform === 'win32') return 'win';
@@ -37,6 +42,8 @@ interface Flags {
   readonly overrides: SettingsOverrides;
   /** `--diagnostics`: log event and card counts (never which keys) every 5 s. */
   readonly diagnostics: boolean;
+  /** `--manager-shots=<dir>`: development only, capture the Shortcut Manager window, then quit. */
+  readonly managerShots: string | undefined;
 }
 
 function parseFlags(argv: readonly string[]): Flags {
@@ -58,6 +65,7 @@ function parseFlags(argv: readonly string[]): Flags {
       },
     },
     diagnostics: argv.includes('--diagnostics'),
+    managerShots: value('manager-shots') ? resolve(process.cwd(), value('manager-shots') ?? '') : undefined,
   };
 }
 
@@ -130,6 +138,8 @@ async function runDemo(
         {
           choose: () => {},
           importFile: () => {},
+          openManager: () => {},
+          openFolder: () => {},
           setDisplayMode: () => {},
           setTheme: (theme) => prefs.update({ theme }),
           setAccent: (accent) => prefs.update({ accent }),
@@ -172,6 +182,7 @@ async function runLive(
   prefs: Prefs,
   onApply: (fn: (s: Settings) => void) => void,
   diagnostics = false,
+  managerShots?: string,
 ): Promise<void> {
   const choice = prefs.current().pack;
   if (choice.mode === 'pinned' && choice.packId !== null && !store.get(choice.packId)) {
@@ -209,6 +220,8 @@ async function runLive(
           prefs.update({ pack: next });
         },
         importFile: () => void pickAndImport(),
+        openManager: () => manager.open(),
+        openFolder: () => void shell.openPath(userPacks.dir),
         setDisplayMode: (displayMode) => prefs.update({ displayMode }),
         setTheme: (theme) => prefs.update({ theme }),
         setAccent: (accent) => prefs.update({ accent }),
@@ -219,6 +232,7 @@ async function runLive(
   onApply((s) => {
     session.setDisplayMode(s.displayMode);
     refreshTray();
+    manager.notifyChanged();
   });
   const applySelection = (selection: ReturnType<PackSelector['setChoice']>): void => {
     session.setPack(selection.packId);
@@ -229,6 +243,53 @@ async function runLive(
     status = next;
     refreshTray();
   };
+
+  // User layer (D24b): one pack per app in userData/packs, written by the Shortcut Manager or by hand.
+  const manager = new ManagerWindow();
+  const userPacks = new UserPacks(join(app.getPath('userData'), 'packs'), nodeIo);
+  const applyUser = (): void => {
+    store.setLayer('user', userPacks.packs());
+    session.setPack(selector.current.packId);
+    if (userPacks.issues.length) console.warn(`[packs] user folder: ${userPacks.issues.length} entries skipped`);
+    manager.notifyChanged();
+  };
+  const userFolder = new FolderWatcher(userPacks.dir, () => {
+    void userPacks.load().then(applyUser);
+  });
+  await userPacks.load();
+  applyUser();
+  await userFolder.start();
+
+  // Shortcut Manager IPC: answers only the manager window; edits are validated again here.
+  const fromManager = (event: Electron.IpcMainInvokeEvent): void => {
+    if (!manager.isSender(event.sender)) throw new Error('Not allowed');
+  };
+  ipcMain.handle(IPC.managerApps, (event) => {
+    fromManager(event);
+    return buildManagerApps(store);
+  });
+  ipcMain.handle(IPC.managerLook, (event): ManagerLook => {
+    fromManager(event);
+    const o = prefs.current().overlay;
+    return { theme: o.theme, accent: o.accent };
+  });
+  ipcMain.handle(IPC.managerEdit, async (event, appId: unknown, rawEdit: unknown): Promise<EditOutcome> => {
+    fromManager(event);
+    const pack = typeof appId === 'string' ? store.get(appId) : undefined;
+    const edit = sanitizeEdit(rawEdit);
+    if (!pack || !edit) return { ok: false, message: 'That change could not be read.' };
+    userFolder.ignoreOwnWrite();
+    const outcome = await userPacks.edit({ id: pack.app.id, name: pack.app.name }, edit);
+    if (outcome.ok) {
+      applyUser();
+      console.info(`[packs] saved your change to ${pack.app.name}`);
+    }
+    return outcome;
+  });
+  ipcMain.handle(IPC.managerOpenFolder, async (event) => {
+    fromManager(event);
+    await shell.openPath(userPacks.dir);
+  });
 
   // Imported layer: apps' own shortcut files (PLAN §6.3), re-read when they change.
   const imports = new ImportManager({
@@ -248,6 +309,7 @@ async function runLive(
     const summary = packs.map((p) => `${p.app.name} (${p.bindings.length})`).join(', ') || 'none';
     console.info(`[import] imported shortcuts: ${summary}${imports.issues.length ? `; ${imports.issues.length} skipped` : ''}`);
     refreshTray();
+    manager.notifyChanged();
   };
   const files = new FileWatcher((path) => {
     void imports.refresh(path).then((ours) => {
@@ -283,6 +345,25 @@ async function runLive(
   applyImports();
   files.setPaths(imports.watchedPaths());
 
+  if (managerShots) {
+    await mkdir(managerShots, { recursive: true });
+    manager.open();
+    const shots: [string, string | undefined][] = [
+      ['manager-all', undefined],
+      ['manager-search', "(() => { const s = document.getElementById('search'); s.value = 'undo'; s.dispatchEvent(new Event('input')); })()"],
+      ['manager-edit', "(() => { const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input')); document.querySelector('button[data-app=\"adobe.photoshop\"]').click(); document.querySelector('tr[data-app]').click(); })()"],
+    ];
+    for (const [name, script] of shots) {
+      const png = await manager.capture(script);
+      if (png) {
+        await writeFile(join(managerShots, `${name}.png`), png);
+        console.info(`[screenshot] ${name}`);
+      }
+    }
+    app.quit();
+    return;
+  }
+
   const watcher = new ActiveAppWatcher({
     detect: detectForeground,
     onChange: (app) => {
@@ -296,6 +377,8 @@ async function runLive(
     powerMonitor.on(event as 'lock-screen', () => session.reset());
   }
   app.on('will-quit', () => {
+    userFolder.close();
+    manager.close();
     files.close();
     watcher.stop();
     hook.stop();
@@ -364,7 +447,7 @@ async function main(): Promise<void> {
   console.info(`nKeys overlay ready on ${platform} at ${JSON.stringify(overlay.window.getBounds())}`);
 
   if (flags.demo) await runDemo(overlay, store, platform, flags.screenshotsDir, prefs, (fn) => listeners.push(fn));
-  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics);
+  else await runLive(overlay, store, bundled, platform, prefs, (fn) => listeners.push(fn), flags.diagnostics, flags.managerShots);
 }
 
 if (!app.requestSingleInstanceLock()) {

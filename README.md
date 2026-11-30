@@ -2,7 +2,7 @@
 
 Cross-platform keystroke visualizer overlay for software tutorials (Photoshop first). Shows shortcut keycaps for Windows, macOS and Linux side by side, with the action name underneath.
 
-Status: **phase 7a (themes)** — light, dark or match-system themes with colour presets, one keycap row when Windows and macOS match, and an optional every-key mode. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
+Status: **phase 7b (Shortcut Manager)** — browse, search and edit every app's Windows/macOS/Linux shortcuts; your changes live in a shortcuts folder. See [docs/PLAN.md](docs/PLAN.md) for the full plan and [CLAUDE.md](CLAUDE.md) for working rules.
 
 ![Dark theme: Ctrl+J and Ctrl+T stacked above "] ×3 Increase Brush Size", shown as one keycap row](docs/screenshots/dark/03-brush-size-repeat.png)
 
@@ -53,6 +53,12 @@ Pass after `--`, e.g. `npm run dev -w @nkeys/desktop -- -- --columns=win,mac,lin
 | `--all-keys` | Show every key press, not just shortcuts |
 | `--diagnostics` | Log counts every 5 s (key events, cards sent, hook state, pack), never which keys; for troubleshooting |
 | `--pack=<app id>` / `--pack=none` | Pin a pack, or show keycaps only (default: follow the focused app; also in the tray menu) |
+
+## Shortcut Manager
+
+Tray › **Shortcuts…** opens a window listing every app's shortcuts with Windows, macOS and Linux keys side by side. Search by action, keys or app (Ctrl+F); click a shortcut to change its name or keys (type them or press **Record**), add new ones, remove or reset them. Changes apply to the overlay at once and are saved in your shortcuts folder (tray › **Open shortcuts folder**), one JSON file per app, which you can also edit, back up or share.
+
+![Shortcut Manager: Adobe Photoshop shortcuts with the edit panel open](docs/screenshots/manager/manager-edit.png)
 
 ## Your own shortcuts
 

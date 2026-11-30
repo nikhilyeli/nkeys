@@ -1,11 +1,15 @@
 import { watch, type FSWatcher } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
-import type { ImportIo } from './imports';
+import type { UserPackIo } from './userPacks';
 
 /** Real file access for imports. Writes go to a temp file first, then rename, so a crash never leaves half a file. */
-export const nodeIo: ImportIo = {
+export const nodeIo: UserPackIo = {
   readText: (path) => readFile(path, 'utf8').catch(() => undefined),
+  async listJson(dir) {
+    const names = await readdir(dir).catch(() => [] as string[]);
+    return names.filter((n) => n.toLowerCase().endsWith('.json')).sort().map((n) => `${dir}/${n}`);
+  },
   async writeText(path, text) {
     await mkdir(dirname(path), { recursive: true });
     const tmp = `${path}.tmp`;
@@ -74,5 +78,46 @@ export class FileWatcher {
         }, this.#debounceMs),
       );
     }
+  }
+}
+
+/** Watches a whole folder for changes to .json files (the user's shortcut folder), debounced. Creates the folder. */
+export class FolderWatcher {
+  readonly #dir: string;
+  readonly #onChange: () => void;
+  readonly #debounceMs: number;
+  #watcher: FSWatcher | undefined;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  /** Writes nKeys makes itself are skipped once so a save doesn't trigger a reload loop. */
+  #ignoreUntil = 0;
+
+  constructor(dir: string, onChange: () => void, debounceMs = 300) {
+    this.#dir = dir;
+    this.#onChange = onChange;
+    this.#debounceMs = debounceMs;
+  }
+
+  async start(): Promise<void> {
+    await mkdir(this.#dir, { recursive: true });
+    try {
+      this.#watcher = watch(this.#dir, (_event, filename) => {
+        if (filename !== null && !String(filename).toLowerCase().endsWith('.json')) return;
+        if (Date.now() < this.#ignoreUntil) return;
+        if (this.#timer) clearTimeout(this.#timer);
+        this.#timer = setTimeout(() => this.#onChange(), this.#debounceMs);
+      });
+    } catch {
+      // Watching isn't available; edits still apply on restart.
+    }
+  }
+
+  /** Call right before nKeys writes into the folder itself. */
+  ignoreOwnWrite(ms = 1_000): void {
+    this.#ignoreUntil = Date.now() + ms;
+  }
+
+  close(): void {
+    this.#watcher?.close();
+    if (this.#timer) clearTimeout(this.#timer);
   }
 }

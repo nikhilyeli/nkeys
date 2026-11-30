@@ -46,11 +46,16 @@ export class PackStore {
   get(appId: string): MergedPack | undefined {
     const cached = this.#merged.get(appId);
     if (cached) return cached;
-    const packs = LAYERS.flatMap((layer) => (this.#layers.get(layer) ?? []).filter((p) => p.app.id === appId));
+    const packs = this.packsFor(appId);
     if (packs.length === 0) return undefined;
     const merged = mergePacks(packs);
     this.#merged.set(appId, merged);
     return merged;
+  }
+
+  /** One app's packs from every layer, lowest precedence first. */
+  packsFor(appId: string): Pack[] {
+    return LAYERS.flatMap((layer) => (this.#layers.get(layer) ?? []).filter((p) => p.app.id === appId));
   }
 
   /** The app id whose pack matches the focused window, if any. */

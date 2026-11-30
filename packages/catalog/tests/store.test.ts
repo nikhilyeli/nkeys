@@ -98,6 +98,15 @@ describe('PackStore', () => {
     expect(store.active('adobe.photoshop')).not.toBe(a);
   });
 
+  it('lists one app’s packs in precedence order, to show where a shortcut comes from', () => {
+    const store = new PackStore();
+    store.setLayer('user', [photoshop('user', [])]);
+    store.setLayer('bundled', [photoshop('bundled', [])]);
+    store.setLayer('imported', [photoshop('imported', [])]);
+    expect(store.packsFor('adobe.photoshop').map((p) => p.source.kind)).toEqual(['bundled', 'imported', 'user']);
+    expect(store.packsFor('nope')).toEqual([]);
+  });
+
   it('reports lookup issues for the merged pack', () => {
     const store = new PackStore();
     store.setLayer('bundled', [
